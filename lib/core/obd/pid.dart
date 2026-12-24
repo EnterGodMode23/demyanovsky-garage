@@ -276,6 +276,20 @@ class PidRegistry {
 
   static const rangeProbes = <String>['0100', '0120', '0140', '0160'];
 
+  /// Subset of metrics queried as mode 02 freeze frame 0.
+  static const freezeFramePids = <PidDefinition>[
+    load,
+    coolant,
+    rpm,
+    speed,
+    timing,
+    maf,
+    throttle,
+    voltage,
+    ambient,
+    oilTemp,
+  ];
+
   /// Metrics only; 0101/0103/0100 etc. are handled as diagnostics/probes.
   static const metrics = <PidDefinition>[
     rpm,

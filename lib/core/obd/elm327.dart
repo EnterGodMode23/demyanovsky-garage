@@ -185,6 +185,9 @@ class ElmWhitelist {
     '0121', '012F', '0131', '0133', '0142', '0146', '015C', '015E',
     // Monitors, VIN and standard DTC modes
     '0101', '0103', '0902', '03', '07', '0A',
+    // Freeze frame 0 for the PidRegistry.freezeFramePids subset
+    '020400', '020500', '020C00', '020D00', '020E00', '021000', '021100',
+    '024200', '024600', '025C00',
   };
 
   static bool allowsAt(String cmd) => at.contains(cmd.toUpperCase());

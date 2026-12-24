@@ -49,6 +49,9 @@ void main() {
       expect(ElmWhitelist.allowsObd('03'), isTrue);
       expect(ElmWhitelist.allowsObd('04'), isFalse);
       expect(ElmWhitelist.allowsObd('0200'), isFalse);
+      expect(ElmWhitelist.allowsObd('020C00'), isTrue);
+      expect(ElmWhitelist.allowsObd('020C01'), isFalse);
+      expect(ElmWhitelist.allowsObd('022F00'), isFalse);
       expect(ElmWhitelist.allowsObd('2F'), isFalse);
       expect(ElmWhitelist.allowsObd('010C;04'), isFalse);
 
@@ -247,6 +250,52 @@ void main() {
       expect(jsonEncode(snap.toJson()), contains('"stored"'));
       await session.dispose();
     });
+
+    test(
+      'mode 02 freeze frame decodes stored frame 0 and skips NO DATA',
+      () async {
+        final clock = FakeClock();
+        final demo = DemoObdResponder(clock: clock);
+        final transport = MockObdTransport(
+          latency: Duration.zero,
+          bondedDevices: const [
+            BondedObdDevice(name: 'OBDII (демо)', address: 'DEMO-OBDII'),
+          ],
+          responder: (cmd) {
+            switch (cmd) {
+              case '020400':
+                return const [MockReply('42 04 00 33\r\r>')]; // 20 %
+              case '020500':
+                return const [MockReply('42 05 00 7B\r\r>')]; // 83 °C
+              case '020C00':
+                return const [MockReply('42 0C 00 2E E0\r\r>')]; // 3000 rpm
+              case '020D00':
+                return const [MockReply('NO DATA\r\r>')];
+              case '020E00':
+                return const [MockReply('42 0E 00 90\r\r>')]; // 8°
+              default:
+                return demo.respond(cmd);
+            }
+          },
+        );
+        final session = ObdSession(
+          transport: transport,
+          clock: clock,
+          demo: true,
+        );
+        addTearDown(session.dispose);
+        await session.connect('DEMO-OBDII');
+
+        final snap = await session.readDiagnostics();
+        expect(snap.freezeFrame, isNotNull);
+        expect(snap.freezeFrame!['Нагрузка, %'], '20');
+        expect(snap.freezeFrame!['ОЖ, °C'], '83');
+        expect(snap.freezeFrame!['Обороты, об/мин'], '3000');
+        expect(snap.freezeFrame!['Угол зажигания, °'], '8');
+        expect(snap.freezeFrame!.containsKey('MAF, г/с'), isFalse);
+        await session.stopPolling();
+      },
+    );
 
     test(
       'diagnostics cubit persists scan and DTC events with JSON snapshot',

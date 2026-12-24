@@ -550,12 +550,41 @@ class ObdSession {
     );
   }
 
-  /// Freeze frame (mode 02) is not implemented in the MVP.
+  /// Reads freeze frame 0 for a small whitelisted PID subset (mode 02).
+  /// ECUs without a stored frame answer NO DATA; that returns null.
   Future<Map<String, dynamic>?> _tryFreezeFrame(Elm327Client client) async {
-    // Freeze-frame requests are intentionally not added to the production
-    // whitelist until verified against the car; mode 03/07/0A + 0101 are the
-    // MVP diagnostic baseline.
-    return null;
+    final result = <String, dynamic>{};
+    for (final def in PidRegistry.freezeFramePids) {
+      final cmd = '02${def.pid.substring(2)}00';
+      try {
+        final ex = await client.sendObd(
+          cmd,
+          timeout: const Duration(milliseconds: 1400),
+        );
+        if (!ex.parsed.ok) {
+          // No stored frame: stop on the first empty answer.
+          if (result.isEmpty) return null;
+          continue;
+        }
+        for (final f in ex.parsed.frames) {
+          if (f.data.length < 2 + def.bytes) continue;
+          final pidEcho = int.parse(def.pid.substring(2, 4), radix: 16);
+          if (f.data[0] != pidEcho || f.data[1] != 0) continue;
+          final value = def.decode(f.data.sublist(2));
+          if (value == null || value.isNaN || value.isInfinite) continue;
+          final label = PidRegistry.namesRu[def.pid] ?? def.name;
+          final text = value == value.roundToDouble()
+              ? value.toStringAsFixed(0)
+              : value.toStringAsFixed(1);
+          result['$label, ${def.unit}'] = text;
+          break;
+        }
+      } on ElmException catch (e) {
+        _handleDiagnosticException(e, client);
+        if (result.isEmpty) return null;
+      }
+    }
+    return result.isEmpty ? null : result;
   }
 
   void _handleDiagnosticException(ElmException e, Elm327Client client) {
