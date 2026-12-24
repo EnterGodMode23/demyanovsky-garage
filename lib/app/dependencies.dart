@@ -3,9 +3,11 @@ import '../core/database/app_database.dart';
 import '../core/location/location.dart';
 import '../core/motion/motion.dart';
 import '../core/motion/motion_service.dart';
+import '../core/obd/bluetooth_permission.dart';
 import '../core/recording/background.dart';
 import '../core/recording/export_service.dart';
 import '../core/recording/recording_service.dart';
+import '../features/connection/obd_connection_bloc.dart';
 
 /// Long-lived application services created once at process start.
 class AppDependencies {
@@ -17,6 +19,8 @@ class AppDependencies {
     required this.background,
     required this.recording,
     required this.exports,
+    this.bluetoothPermission = const DeviceBluetoothPermission(),
+    this.obdTransportFactory,
   });
 
   final AppClock clock;
@@ -26,6 +30,8 @@ class AppDependencies {
   final RecordingBackground background;
   final RecordingService recording;
   final ExportService exports;
+  final BluetoothPermission bluetoothPermission;
+  final ObdTransportFactory? obdTransportFactory;
 
   static Future<AppDependencies> bootstrap() async {
     final clock = AppClock();

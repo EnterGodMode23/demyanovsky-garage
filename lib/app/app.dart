@@ -47,6 +47,8 @@ class _GarageAppState extends State<GarageApp> {
       db: deps.db,
       clock: deps.clock,
       onSessionChanged: _onSessionChanged,
+      bluetoothPermission: deps.bluetoothPermission,
+      transportFactory: deps.obdTransportFactory,
     );
     _recorder = TripRecorderBloc(deps.recording);
     _parking = ParkingCubit(

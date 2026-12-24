@@ -5,10 +5,13 @@ import 'package:demyanovsky_garage/app/dependencies.dart';
 import 'package:demyanovsky_garage/core/database/app_database.dart';
 import 'package:demyanovsky_garage/core/recording/background.dart';
 import 'package:demyanovsky_garage/core/recording/export_service.dart';
+import 'package:demyanovsky_garage/core/obd/bluetooth_permission.dart';
 import 'package:demyanovsky_garage/core/recording/recording_service.dart';
+import 'package:demyanovsky_garage/features/connection/obd_connection_bloc.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:garage_obd_transport/garage_obd_transport.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/fakes.dart';
@@ -23,7 +26,11 @@ typedef _Env = ({
   Directory tempDir,
 });
 
-Future<_Env> _boot(WidgetTester tester) async {
+Future<_Env> _boot(
+  WidgetTester tester, {
+  BluetoothPermission? bluetoothPermission,
+  ObdTransportFactory? transportFactory,
+}) async {
   tester.view.physicalSize = const Size(1600, 2800);
   tester.view.devicePixelRatio = 2.0;
   addTearDown(tester.view.resetPhysicalSize);
@@ -62,6 +69,8 @@ Future<_Env> _boot(WidgetTester tester) async {
     background: background,
     recording: recording,
     exports: ExportService(rootDir: () async => tempDir),
+    bluetoothPermission: bluetoothPermission ?? FakeBluetoothPermission(),
+    obdTransportFactory: transportFactory,
   );
   addTearDown(() {
     // Fallback cleanup when a test fails before _shutdown runs.
@@ -274,4 +283,64 @@ void main() {
     expect(tester.takeException(), isNull);
     await _shutdown(tester, env);
   });
+
+  testWidgets(
+    'dashboard requests Bluetooth permission, retries and opens readable engineering screen',
+    (tester) async {
+      final permission = FakeBluetoothPermission(
+        status: BluetoothPermissionStatus.denied,
+      );
+      final transport = MockObdTransport(
+        bondedDevices: const [
+          BondedObdDevice(name: 'OBDII', address: 'AA:BB:CC:DD:EE:FF'),
+        ],
+      );
+      final env = await _boot(
+        tester,
+        bluetoothPermission: permission,
+        transportFactory: ({required demo, required clock}) => transport,
+      );
+      await _pumpUntil(
+        tester,
+        () => _hasText('Гараж') && _hasText('BMW 325i E90'),
+        reason: 'seeded home',
+      );
+
+      await tester.tap(find.text('Телеметрия OBD'));
+      await _pumpUntil(
+        tester,
+        () => _hasTextContaining('Нужно разрешение на Bluetooth'),
+        reason: 'permission denied banner',
+      );
+      await _settleRoute(tester);
+      expect(permission.requestCalls, 1);
+      expect(_hasText('OBDII'), isFalse);
+
+      permission.status = BluetoothPermissionStatus.granted;
+      await tester.tap(find.text('Повторить'));
+      await _pumpUntil(
+        tester,
+        () => _hasText('OBDII'),
+        reason: 'bonded device after retry',
+      );
+      expect(permission.requestCalls, 2);
+
+      await tester.tap(find.byTooltip('Инженерный режим'));
+      await _pumpUntil(
+        tester,
+        () => _hasText('Инженерный экран'),
+        reason: 'engineering screen',
+      );
+      await _settleRoute(tester);
+      expect(
+        _hasTextContaining(
+          'Только чтение. Приложение не отправляет команды записи/сброса в ЭБУ.',
+        ),
+        isTrue,
+      );
+      expect(_hasText('Сессия адаптера'), isTrue);
+      expect(tester.takeException(), isNull);
+      await _shutdown(tester, env);
+    },
+  );
 }

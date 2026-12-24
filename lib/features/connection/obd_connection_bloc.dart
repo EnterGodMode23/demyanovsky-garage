@@ -6,6 +6,7 @@ import 'package:garage_obd_transport/garage_obd_transport.dart';
 
 import '../../core/clock.dart';
 import '../../core/database/app_database.dart';
+import '../../core/obd/bluetooth_permission.dart';
 import '../../core/obd/demo_obd.dart';
 import '../../core/obd/elm327.dart';
 import '../../core/obd/obd_session.dart';
@@ -136,7 +137,10 @@ class ObdConnectionBloc extends Bloc<Object, ObdConnectionState> {
     required this.clock,
     this.onSessionChanged,
     this.transportFactory,
-  }) : super(const ObdConnectionState()) {
+    BluetoothPermission? bluetoothPermission,
+  }) : _bluetoothPermission =
+           bluetoothPermission ?? const DeviceBluetoothPermission(),
+       super(const ObdConnectionState()) {
     on<ConnectRequested>(_onConnect);
     on<DisconnectRequested>(_onDisconnect);
     on<_ReconnectEvent>(_onReconnect);
@@ -146,9 +150,21 @@ class ObdConnectionBloc extends Bloc<Object, ObdConnectionState> {
   final AppClock clock;
   final void Function(ObdSession? session)? onSessionChanged;
   final ObdTransportFactory? transportFactory;
+  final BluetoothPermission _bluetoothPermission;
 
   final ObdLogBuffer _log = ObdLogBuffer();
   ObdLogBuffer get log => _log;
+
+  /// Requests BLUETOOTH_CONNECT on Android 12+. Demo mode never touches the
+  /// Bluetooth permission or hardware.
+  Future<BluetoothPermissionStatus> requestBluetoothPermission({
+    required bool demo,
+  }) async {
+    if (demo) return BluetoothPermissionStatus.granted;
+    return _bluetoothPermission.request();
+  }
+
+  Future<void> openAppSettings() => _bluetoothPermission.openAppSettings();
 
   /// Lists paired Classic SPP devices. In explicit demo mode this returns the
   /// synthetic adapter instead of touching Bluetooth hardware.

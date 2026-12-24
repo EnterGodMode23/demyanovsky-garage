@@ -3,6 +3,26 @@ import 'dart:async';
 import 'package:demyanovsky_garage/core/clock.dart';
 import 'package:demyanovsky_garage/core/location/location.dart';
 import 'package:demyanovsky_garage/core/motion/motion.dart';
+import 'package:demyanovsky_garage/core/obd/bluetooth_permission.dart';
+
+class FakeBluetoothPermission implements BluetoothPermission {
+  FakeBluetoothPermission({this.status = BluetoothPermissionStatus.granted});
+
+  BluetoothPermissionStatus status;
+  int requestCalls = 0;
+  int openSettingsCalls = 0;
+
+  @override
+  Future<BluetoothPermissionStatus> request() async {
+    requestCalls++;
+    return status;
+  }
+
+  @override
+  Future<void> openAppSettings() async {
+    openSettingsCalls++;
+  }
+}
 
 class FakeClock extends AppClock {
   FakeClock({this.utcMs = 1700000000000, this.monoUs = 0});

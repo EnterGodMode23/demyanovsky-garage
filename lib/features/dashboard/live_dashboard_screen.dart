@@ -6,6 +6,7 @@ import 'package:garage_obd_transport/garage_obd_transport.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/obd/bluetooth_permission.dart';
 import '../../core/obd/pid.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../shared/format.dart';
@@ -22,14 +23,37 @@ class LiveDashboardScreen extends StatefulWidget {
   State<LiveDashboardScreen> createState() => _LiveDashboardScreenState();
 }
 
-class _LiveDashboardScreenState extends State<LiveDashboardScreen> {
+class _LiveDashboardScreenState extends State<LiveDashboardScreen>
+    with WidgetsBindingObserver {
   List<BondedObdDevice> _devices = const [];
   bool _btEnabled = true;
   bool _loadingDevices = true;
+  bool _permissionPermanentlyDenied = false;
   String? _deviceError;
   String? _selectedAddress;
   bool _loadedForDemo = false;
   bool _lastDemo = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        _permissionPermanentlyDenied &&
+        !_loadingDevices) {
+      _loadDevices(_lastDemo);
+    }
+  }
 
   @override
   void didChangeDependencies() {
@@ -46,9 +70,25 @@ class _LiveDashboardScreenState extends State<LiveDashboardScreen> {
     setState(() {
       _loadingDevices = true;
       _deviceError = null;
+      _permissionPermanentlyDenied = false;
     });
     try {
       final bloc = context.read<ObdConnectionBloc>();
+      final permission = await bloc.requestBluetoothPermission(demo: demo);
+      if (!mounted) return;
+      if (permission != BluetoothPermissionStatus.granted) {
+        setState(() {
+          _btEnabled = true;
+          _devices = const [];
+          _loadingDevices = false;
+          _permissionPermanentlyDenied =
+              permission == BluetoothPermissionStatus.permanentlyDenied;
+          _deviceError = _permissionPermanentlyDenied
+              ? 'Доступ к Bluetooth запрещён. Откройте настройки приложения и разрешите «Устройства поблизости».'
+              : 'Нужно разрешение на Bluetooth. Разрешите доступ к устройствам поблизости, чтобы найти сопряжённый адаптер.';
+        });
+        return;
+      }
       final enabled = await bloc.bluetoothEnabled(demo: demo);
       if (!mounted) return;
       if (!enabled) {
@@ -130,9 +170,12 @@ class _LiveDashboardScreenState extends State<LiveDashboardScreen> {
                 btEnabled: _btEnabled,
                 loadingDevices: _loadingDevices,
                 deviceError: _deviceError,
+                permissionPermanentlyDenied: _permissionPermanentlyDenied,
                 selectedAddress: _selectedAddress,
                 onSelect: (addr) => setState(() => _selectedAddress = addr),
                 onReload: () => _loadDevices(demo),
+                onOpenSettings: () =>
+                    context.read<ObdConnectionBloc>().openAppSettings(),
                 onConnect: () {
                   final device = _devices
                       .where((d) => d.address == _selectedAddress)
@@ -194,9 +237,11 @@ class _ConnectionCard extends StatelessWidget {
     required this.btEnabled,
     required this.loadingDevices,
     required this.deviceError,
+    required this.permissionPermanentlyDenied,
     required this.selectedAddress,
     required this.onSelect,
     required this.onReload,
+    required this.onOpenSettings,
     required this.onConnect,
     required this.onDisconnect,
   });
@@ -208,9 +253,11 @@ class _ConnectionCard extends StatelessWidget {
   final bool btEnabled;
   final bool loadingDevices;
   final String? deviceError;
+  final bool permissionPermanentlyDenied;
   final String? selectedAddress;
   final ValueChanged<String> onSelect;
   final VoidCallback onReload;
+  final VoidCallback onOpenSettings;
   final VoidCallback onConnect;
   final VoidCallback onDisconnect;
 
@@ -379,8 +426,12 @@ class _ConnectionCard extends StatelessWidget {
                   color: scheme.error,
                   icon: Icons.error_outline,
                   message: deviceError!,
-                  actionLabel: 'Повторить',
-                  onAction: onReload,
+                  actionLabel: permissionPermanentlyDenied
+                      ? 'Настройки'
+                      : 'Повторить',
+                  onAction: permissionPermanentlyDenied
+                      ? onOpenSettings
+                      : onReload,
                 )
               else if (devices.isEmpty)
                 InfoBanner(
