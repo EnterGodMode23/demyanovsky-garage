@@ -60,7 +60,17 @@ class _VehicleEditScreenState extends State<VehicleEditScreen> {
 
   @override
   void dispose() {
-    for (final c in [_name, _make, _model, _year, _engine, _transmission, _drivetrain, _vin, _notes]) {
+    for (final c in [
+      _name,
+      _make,
+      _model,
+      _year,
+      _engine,
+      _transmission,
+      _drivetrain,
+      _vin,
+      _notes,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -73,36 +83,45 @@ class _VehicleEditScreenState extends State<VehicleEditScreen> {
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final id = await context.read<GarageCubit>().saveVehicle(
-          VehicleDraft(
-            name: _name.text,
-            make: _make.text,
-            model: _model.text,
-            year: int.parse(_year.text.trim()),
-            engine: _engine.text,
-            transmission: _transmission.text,
-            drivetrain: _drivetrain.text,
-            vin: _vin.text,
-            notes: _notes.text,
-          ),
-          id: widget.vehicleId,
-        );
+      VehicleDraft(
+        name: _name.text,
+        make: _make.text,
+        model: _model.text,
+        year: int.parse(_year.text.trim()),
+        engine: _engine.text,
+        transmission: _transmission.text,
+        drivetrain: _drivetrain.text,
+        vin: _vin.text,
+        notes: _notes.text,
+      ),
+      id: widget.vehicleId,
+    );
     if (!mounted) return;
     if (id != null) {
       navigator.pop();
-      messenger.showSnackBar(SnackBar(content: Text('${l10n.commonSave}: ${_name.text.trim()}')));
+      messenger.showSnackBar(
+        SnackBar(content: Text('${l10n.commonSave}: ${_name.text.trim()}')),
+      );
     } else {
       setState(() => _saving = false);
-      messenger.showSnackBar(const SnackBar(content: Text('Не удалось сохранить автомобиль')));
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Не удалось сохранить автомобиль')),
+      );
     }
   }
 
-  String? _required(String? v, String label) => (v == null || v.trim().isEmpty) ? 'Укажите: $label' : null;
+  String? _required(String? v, String label) =>
+      (v == null || v.trim().isEmpty) ? 'Укажите: $label' : null;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(widget.vehicleId == null ? 'Новый автомобиль' : l10n.vehicleEditTitle)),
+      appBar: AppBar(
+        title: Text(
+          widget.vehicleId == null ? 'Новый автомобиль' : l10n.vehicleEditTitle,
+        ),
+      ),
       body: FutureBuilder<Vehicle?>(
         future: _loading,
         builder: (context, snapshot) {
@@ -129,15 +148,32 @@ class _VehicleEditScreenState extends State<VehicleEditScreen> {
                 TextFormField(
                   controller: _name,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(labelText: 'Название профиля *', hintText: 'например, BMW 325i E90'),
+                  decoration: const InputDecoration(
+                    labelText: 'Название профиля *',
+                    hintText: 'например, BMW 325i E90',
+                  ),
                   validator: (v) => _required(v, 'название'),
                 ),
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    Expanded(child: TextFormField(controller: _make, decoration: const InputDecoration(labelText: 'Марка *'), validator: (v) => _required(v, 'марку'))),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _make,
+                        decoration: const InputDecoration(labelText: 'Марка *'),
+                        validator: (v) => _required(v, 'марку'),
+                      ),
+                    ),
                     const SizedBox(width: 12),
-                    Expanded(child: TextFormField(controller: _model, decoration: const InputDecoration(labelText: 'Модель *'), validator: (v) => _required(v, 'модель'))),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _model,
+                        decoration: const InputDecoration(
+                          labelText: 'Модель *',
+                        ),
+                        validator: (v) => _required(v, 'модель'),
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 12),
@@ -147,26 +183,37 @@ class _VehicleEditScreenState extends State<VehicleEditScreen> {
                   decoration: const InputDecoration(labelText: 'Год выпуска *'),
                   validator: (v) {
                     final y = int.tryParse(v?.trim() ?? '');
-                    if (y == null || y < 1900 || y > 2100) return 'Год: 1900–2100';
+                    if (y == null || y < 1900 || y > 2100) {
+                      return 'Год: 1900–2100';
+                    }
                     return null;
                   },
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _engine,
-                  decoration: const InputDecoration(labelText: 'Двигатель *', hintText: 'N52B25AF, 2.5 л, бензин'),
+                  decoration: const InputDecoration(
+                    labelText: 'Двигатель *',
+                    hintText: 'N52B25AF, 2.5 л, бензин',
+                  ),
                   validator: (v) => _required(v, 'двигатель'),
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _transmission,
-                  decoration: const InputDecoration(labelText: 'Коробка передач *', hintText: '6-МКПП'),
+                  decoration: const InputDecoration(
+                    labelText: 'Коробка передач *',
+                    hintText: '6-МКПП',
+                  ),
                   validator: (v) => _required(v, 'коробку передач'),
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _drivetrain,
-                  decoration: const InputDecoration(labelText: 'Привод *', hintText: 'задний'),
+                  decoration: const InputDecoration(
+                    labelText: 'Привод *',
+                    hintText: 'задний',
+                  ),
                   validator: (v) => _required(v, 'привод'),
                 ),
                 const SizedBox(height: 12),
@@ -174,11 +221,17 @@ class _VehicleEditScreenState extends State<VehicleEditScreen> {
                   controller: _vin,
                   textCapitalization: TextCapitalization.characters,
                   maxLength: 17,
-                  decoration: const InputDecoration(labelText: 'VIN (необязательно)', counterText: ''),
+                  decoration: const InputDecoration(
+                    labelText: 'VIN (необязательно)',
+                    counterText: '',
+                  ),
                   validator: (v) {
                     final s = v?.trim() ?? '';
                     if (s.isEmpty) return null;
-                    if (!RegExp(r'^[A-HJ-NPR-Z0-9]{17}$').hasMatch(s.toUpperCase())) return 'VIN: 17 символов, без I, O, Q';
+                    if (!RegExp(r'^[A-HJ-NPR-Z0-9]{17}$')
+                        .hasMatch(s.toUpperCase())) {
+                      return 'VIN: 17 символов, без I, O, Q';
+                    }
                     return null;
                   },
                 ),
@@ -186,12 +239,21 @@ class _VehicleEditScreenState extends State<VehicleEditScreen> {
                 TextFormField(
                   controller: _notes,
                   maxLines: 3,
-                  decoration: const InputDecoration(labelText: 'Заметки', alignLabelWithHint: true),
+                  decoration: const InputDecoration(
+                    labelText: 'Заметки',
+                    alignLabelWithHint: true,
+                  ),
                 ),
                 const SizedBox(height: 20),
                 FilledButton.icon(
                   onPressed: _saving ? null : _save,
-                  icon: _saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.check),
+                  icon: _saving
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.check),
                   label: Text(l10n.commonSave),
                 ),
               ],

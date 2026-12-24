@@ -32,15 +32,29 @@ class TripsScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('ЖУРНАЛ ПОЕЗДОК', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: scheme.primary, letterSpacing: 1.6)),
+                        Text(
+                          'ЖУРНАЛ ПОЕЗДОК',
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                color: scheme.primary,
+                                letterSpacing: 1.6,
+                              ),
+                        ),
                         const SizedBox(height: 4),
-                        Text(l10n.tripsTitle, style: Theme.of(context).textTheme.headlineMedium),
+                        Text(
+                          l10n.tripsTitle,
+                          style: Theme.of(context).textTheme.headlineMedium,
+                        ),
                       ],
                     ),
                   ),
                   FilledButton.tonalIcon(
                     onPressed: () => context.push('/recorder'),
-                    icon: const Icon(Icons.fiber_manual_record, color: Color(0xFFFF6B6B), size: 18),
+                    icon: const Icon(
+                      Icons.fiber_manual_record,
+                      color: Color(0xFFFF6B6B),
+                      size: 18,
+                    ),
                     label: const Text('Запись'),
                   ),
                 ],
@@ -60,13 +74,18 @@ class TripsScreen extends StatelessWidget {
                           return const EmptyState(
                             icon: Icons.error_outline,
                             title: 'Ошибка чтения поездок',
-                            message: 'Не удалось открыть локальную базу данных.',
+                            message:
+                                'Не удалось открыть локальную базу данных.',
                           );
                         }
                         if (!snapshot.hasData) {
-                          return const Center(child: CircularProgressIndicator());
+                          return const Center(
+                            child: CircularProgressIndicator(),
+                          );
                         }
-                        final trips = snapshot.data!.where((t) => t.status != 'recording').toList();
+                        final trips = snapshot.data!
+                            .where((t) => t.status != 'recording')
+                            .toList();
                         if (trips.isEmpty) {
                           return EmptyState(
                             icon: Icons.route_outlined,
@@ -82,8 +101,10 @@ class TripsScreen extends StatelessWidget {
                         return ListView.separated(
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
                           itemCount: trips.length,
-                          separatorBuilder: (_, _) => const SizedBox(height: 10),
-                          itemBuilder: (context, i) => _TripCard(trip: trips[i]),
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 10),
+                          itemBuilder: (context, i) =>
+                              _TripCard(trip: trips[i]),
                         );
                       },
                     ),
@@ -112,7 +133,8 @@ class _TripCard extends StatelessWidget {
     };
     final sources = <Widget>[
       if (trip.hasGps) _SourceChip(icon: Icons.gps_fixed, label: 'GPS'),
-      if (trip.hasImu) _SourceChip(icon: Icons.screen_rotation_alt, label: 'IMU'),
+      if (trip.hasImu)
+        _SourceChip(icon: Icons.screen_rotation_alt, label: 'IMU'),
       if (trip.hasObd) _SourceChip(icon: Icons.cable, label: 'OBD'),
     ];
     return AppCard(
@@ -124,18 +146,41 @@ class _TripCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(formatDateTime(trip.startedAtUtcMs), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                child: Text(
+                  formatDateTime(trip.startedAtUtcMs),
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
               ),
-              if (trip.demo) const Padding(padding: EdgeInsets.only(right: 6), child: DemoBadge()),
+              if (trip.demo)
+                const Padding(
+                  padding: EdgeInsets.only(right: 6),
+                  child: DemoBadge(),
+                ),
               StatusPill(label: statusLabel, color: statusColor, dense: true),
             ],
           ),
           const SizedBox(height: 12),
           Row(
             children: [
-              Expanded(child: _TripStat(label: 'Дистанция', value: '${formatKmFromMeters(trip.distanceM, digits: 2)} км')),
-              Expanded(child: _TripStat(label: 'Время', value: formatDurationMs(durationMs))),
-              Expanded(child: _TripStat(label: 'Средняя', value: '${formatKmh(trip.movingAvgSpeedKmh)} км/ч')),
+              Expanded(
+                child: _TripStat(
+                  label: 'Дистанция',
+                  value: '${formatKmFromMeters(trip.distanceM, digits: 2)} км',
+                ),
+              ),
+              Expanded(
+                child: _TripStat(
+                  label: 'Время',
+                  value: formatDurationMs(durationMs),
+                ),
+              ),
+              Expanded(
+                child: _TripStat(
+                  label: 'Средняя',
+                  value: '${formatKmh(trip.movingAvgSpeedKmh)} км/ч',
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 12),
@@ -145,10 +190,15 @@ class _TripCard extends StatelessWidget {
               const Spacer(),
               Text(
                 'макс. ${formatKmh(trip.maxGpsSpeedKmh > 0 ? trip.maxGpsSpeedKmh : trip.maxObdSpeedKmh)} км/ч',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: scheme.onSurfaceVariant),
               ),
               const SizedBox(width: 4),
-              Icon(Icons.chevron_right, size: 18, color: scheme.onSurfaceVariant),
+              Icon(
+                Icons.chevron_right,
+                size: 18,
+                color: scheme.onSurfaceVariant,
+              ),
             ],
           ),
         ],
@@ -169,9 +219,19 @@ class _TripStat extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.labelSmall
+              ?.copyWith(color: scheme.onSurfaceVariant),
+        ),
         const SizedBox(height: 2),
-        Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.titleSmall
+              ?.copyWith(fontWeight: FontWeight.w700),
+        ),
       ],
     );
   }
@@ -193,7 +253,11 @@ class _SourceChip extends StatelessWidget {
         children: [
           Icon(icon, size: 14, color: scheme.onSurfaceVariant),
           const SizedBox(width: 3),
-          Text(label, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelSmall
+                ?.copyWith(color: scheme.onSurfaceVariant),
+          ),
         ],
       ),
     );

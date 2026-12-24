@@ -37,10 +37,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
       await exports.shareFile(
         file,
         subject: 'Demyanovsky Garage backup',
-        text: 'Локальная резервная копия базы Demyanovsky Garage ($summary). Файл содержит VIN, координаты и телеметрию — храните приватно.',
+        text:
+            'Локальная резервная копия базы Demyanovsky Garage ($summary). Файл содержит VIN, координаты и телеметрию — храните приватно.',
       );
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('Не удалось создать резервную копию: $e')));
+      messenger.showSnackBar(
+        SnackBar(content: Text('Не удалось создать резервную копию: $e')),
+      );
     } finally {
       if (mounted) setState(() => _backupBusy = false);
     }
@@ -57,9 +60,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
           'Резервную копию можно сделать заранее. Действие необратимо.',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Отмена')),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Отмена'),
+          ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error, foregroundColor: Theme.of(context).colorScheme.onError),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text('Удалить всё'),
           ),
@@ -78,10 +87,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _backupSummary = null;
         });
       }
-      messenger.showSnackBar(const SnackBar(content: Text('Все локальные данные удалены')));
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Все локальные данные удалены')),
+      );
     } catch (e) {
       if (mounted) setState(() => _wipeBusy = false);
-      messenger.showSnackBar(SnackBar(content: Text('Не удалось сбросить данные: $e')));
+      messenger.showSnackBar(
+        SnackBar(content: Text('Не удалось сбросить данные: $e')),
+      );
     }
   }
 
@@ -101,22 +114,40 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Тема интерфейса', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                Text(
+                  'Тема интерфейса',
+                  style: Theme.of(context).textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
                 const SizedBox(height: 10),
                 SegmentedButton<ThemeMode>(
                   segments: const [
-                    ButtonSegment(value: ThemeMode.dark, icon: Icon(Icons.dark_mode_outlined, size: 18), label: Text('Тёмная')),
-                    ButtonSegment(value: ThemeMode.light, icon: Icon(Icons.light_mode_outlined, size: 18), label: Text('Светлая')),
-                    ButtonSegment(value: ThemeMode.system, icon: Icon(Icons.brightness_auto_outlined, size: 18), label: Text('Система')),
+                    ButtonSegment(
+                      value: ThemeMode.dark,
+                      icon: Icon(Icons.dark_mode_outlined, size: 18),
+                      label: Text('Тёмная'),
+                    ),
+                    ButtonSegment(
+                      value: ThemeMode.light,
+                      icon: Icon(Icons.light_mode_outlined, size: 18),
+                      label: Text('Светлая'),
+                    ),
+                    ButtonSegment(
+                      value: ThemeMode.system,
+                      icon: Icon(Icons.brightness_auto_outlined, size: 18),
+                      label: Text('Система'),
+                    ),
                   ],
                   selected: {settings.themeMode},
-                  onSelectionChanged: (v) => settingsCubit.setThemeMode(v.first),
+                  onSelectionChanged: (v) =>
+                      settingsCubit.setThemeMode(v.first),
                   showSelectedIcon: false,
                 ),
                 const SizedBox(height: 8),
                 Text(
                   'Тёмная графитовая тема с холодно-синим акцентом включена по умолчанию. Интерфейс на русском; строки подготовлены к локализации.',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, height: 1.35),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant, height: 1.35),
                 ),
               ],
             ),
@@ -125,29 +156,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
           AppCard(
             child: Row(
               children: [
-                Icon(Icons.science_outlined, color: settings.demoMode ? const Color(0xFFF2B24C) : scheme.onSurfaceVariant),
+                Icon(
+                  Icons.science_outlined,
+                  color: settings.demoMode
+                      ? const Color(0xFFF2B24C)
+                      : scheme.onSurfaceVariant,
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Синтетические данные', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                      Text(
+                        'Синтетические данные',
+                        style: Theme.of(context).textTheme.titleSmall
+                            ?.copyWith(fontWeight: FontWeight.w700),
+                      ),
                       const SizedBox(height: 2),
                       Text(
                         'Включает демо-адаптер OBD (DemoObdResponder), синтетические GPS/IMU и демо-парковку. Все такие записи помечаются знаком ДЕМО. По умолчанию выключен.',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, height: 1.35),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                          height: 1.35,
+                        ),
                       ),
                     ],
                   ),
                 ),
-                Switch(value: settings.demoMode, onChanged: (v) => settingsCubit.setDemoMode(v)),
+                Switch(
+                  value: settings.demoMode,
+                  onChanged: (v) => settingsCubit.setDemoMode(v),
+                ),
               ],
             ),
           ),
-          const SectionHeader(
-            title: 'Автомобили',
-            trailing: null,
-          ),
+          const SectionHeader(title: 'Автомобили', trailing: null),
           AppCard(
             padding: const EdgeInsets.symmetric(vertical: 6),
             child: Column(
@@ -157,20 +200,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     padding: EdgeInsets.all(12),
                     child: Align(
                       alignment: Alignment.centerLeft,
-                      child: Text('Профилей пока нет. Добавьте автомобиль, чтобы вести пробег, обслуживание и поездки.'),
+                      child: Text(
+                        'Профилей пока нет. Добавьте автомобиль, чтобы вести пробег, обслуживание и поездки.',
+                      ),
                     ),
                   )
                 else
                   for (final v in garage.vehicles)
                     ListTile(
                       leading: Icon(
-                        v.id == garage.vehicle?.id ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-                        color: v.id == garage.vehicle?.id ? scheme.primary : scheme.onSurfaceVariant,
+                        v.id == garage.vehicle?.id
+                            ? Icons.radio_button_checked
+                            : Icons.radio_button_unchecked,
+                        color: v.id == garage.vehicle?.id
+                            ? scheme.primary
+                            : scheme.onSurfaceVariant,
                       ),
                       title: Text(v.name),
                       subtitle: Text('${v.make} ${v.model} · ${v.year}'),
-                      trailing: v.id == garage.vehicle?.id ? StatusPill(label: 'активен', color: scheme.primary, dense: true) : null,
-                      onTap: () => context.read<GarageCubit>().selectVehicle(v.id),
+                      trailing: v.id == garage.vehicle?.id
+                          ? StatusPill(
+                              label: 'активен',
+                              color: scheme.primary,
+                              dense: true,
+                            )
+                          : null,
+                      onTap: () =>
+                          context.read<GarageCubit>().selectVehicle(v.id),
                     ),
                 const Divider(),
                 ListTile(
@@ -182,7 +238,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ListTile(
                     leading: const Icon(Icons.edit_outlined),
                     title: const Text('Редактировать активный профиль'),
-                    onTap: () => context.push('/vehicle/edit?id=${garage.vehicle!.id}'),
+                    onTap: () =>
+                        context.push('/vehicle/edit?id=${garage.vehicle!.id}'),
                   ),
               ],
             ),
@@ -194,7 +251,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               children: [
                 Text(
                   'Всё хранится локально в SQLite на устройстве: без аккаунтов, рекламы, аналитики и облачной синхронизации. Интернет нужен только для загрузки тайлов OpenStreetMap на экранах карты.',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, height: 1.4),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant, height: 1.4),
                 ),
                 const SizedBox(height: 12),
                 SizedBox(
@@ -202,9 +260,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: OutlinedButton.icon(
                     onPressed: _backupBusy ? null : _backup,
                     icon: _backupBusy
-                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
                         : const Icon(Icons.backup_outlined),
-                    label: Text(_backupBusy ? 'Создаём копию…' : 'Резервная копия базы (SQLite)'),
+                    label: Text(
+                      _backupBusy
+                          ? 'Создаём копию…'
+                          : 'Резервная копия базы (SQLite)',
+                    ),
                   ),
                 ),
                 if (_backupSummary != null) ...[
@@ -212,7 +278,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   InfoBanner(
                     color: const Color(0xFF4ED6A0),
                     icon: Icons.check_circle_outline,
-                    message: 'Копия готова: $_backupSummary. Она передана в системное меню «Поделиться» и сохранена в приватной папке приложения exports/.',
+                    message:
+                        'Копия готова: $_backupSummary. Она передана в системное меню «Поделиться» и сохранена в приватной папке приложения exports/.',
                   ),
                 ],
                 const SizedBox(height: 10),
@@ -220,9 +287,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   width: double.infinity,
                   child: OutlinedButton.icon(
                     onPressed: _wipeBusy ? null : _wipe,
-                    style: OutlinedButton.styleFrom(foregroundColor: scheme.error, side: BorderSide(color: scheme.error.withValues(alpha: 0.5))),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: scheme.error,
+                      side: BorderSide(
+                        color: scheme.error.withValues(alpha: 0.5),
+                      ),
+                    ),
                     icon: _wipeBusy
-                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
                         : const Icon(Icons.delete_forever_outlined),
                     label: Text(_wipeBusy ? 'Удаляем…' : 'Сбросить все данные'),
                   ),
@@ -238,7 +314,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ListTile(
                   leading: const Icon(Icons.terminal),
                   title: const Text('Инженерный экран OBD'),
-                  subtitle: const Text('Протокол, PID, маскированный сырой лог'),
+                  subtitle: const Text(
+                    'Протокол, PID, маскированный сырой лог',
+                  ),
                   onTap: () => context.push('/engineering'),
                 ),
                 ListTile(
@@ -255,14 +333,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Demyanovsky Garage', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                Text(
+                  'Demyanovsky Garage',
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w800),
+                ),
                 const SizedBox(height: 2),
-                Text('dev.demyanovsky.garage · MVP', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+                Text(
+                  'dev.demyanovsky.garage · MVP',
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant),
+                ),
                 const SizedBox(height: 10),
                 Text(
                   'Приватный офлайн-гараж: профиль автомобиля, ручная парковка, Drive Recorder (GPS + IMU + опционально OBD-II), история поездок, карты, графики и экспорт GPX/CSV. '
                   'OBD-часть только читает разрешённые PID и диагностические режимы; запись в ЭБУ и сброс кодов не выполняются.',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, height: 1.4),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant, height: 1.4),
                 ),
                 const SizedBox(height: 10),
                 const InfoBanner(
@@ -273,7 +360,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(height: 8),
                 Text(
                   'Картографические данные © OpenStreetMap contributors (ODbL). Тайлы загружаются с tile.openstreetmap.org по стандартному пользовательскому агенту приложения.',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, height: 1.4),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant, height: 1.4),
                 ),
               ],
             ),

@@ -23,41 +23,79 @@ GoRouter buildRouter() {
     initialLocation: '/',
     routes: [
       StatefulShellRoute.indexedStack(
-        builder: (context, state, navigationShell) => ShellScaffold(navigationShell: navigationShell),
+        builder: (context, state, navigationShell) =>
+            ShellScaffold(navigationShell: navigationShell),
         branches: [
           StatefulShellBranch(
             navigatorKey: shellKey,
             routes: [
-              GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
+              GoRoute(
+                path: '/',
+                builder: (context, state) => const HomeScreen(),
+              ),
             ],
           ),
           StatefulShellBranch(
             routes: [
-              GoRoute(path: '/trips', builder: (context, state) => const TripsScreen()),
+              GoRoute(
+                path: '/trips',
+                builder: (context, state) => const TripsScreen(),
+              ),
             ],
           ),
           StatefulShellBranch(
             routes: [
-              GoRoute(path: '/diagnostics', builder: (context, state) => const DiagnosticsScreen()),
+              GoRoute(
+                path: '/diagnostics',
+                builder: (context, state) => const DiagnosticsScreen(),
+              ),
             ],
           ),
         ],
       ),
-      GoRoute(parentNavigatorKey: rootKey, path: '/recorder', builder: (context, state) => const RecorderScreen()),
-      GoRoute(parentNavigatorKey: rootKey, path: '/parking', builder: (context, state) => const ParkingScreen()),
-      GoRoute(parentNavigatorKey: rootKey, path: '/dashboard', builder: (context, state) => const LiveDashboardScreen()),
-      GoRoute(parentNavigatorKey: rootKey, path: '/engineering', builder: (context, state) => const EngineeringScreen()),
-      GoRoute(parentNavigatorKey: rootKey, path: '/settings', builder: (context, state) => const SettingsScreen()),
-      GoRoute(parentNavigatorKey: rootKey, path: '/vehicle', builder: (context, state) => const VehicleDetailScreen()),
+      GoRoute(
+        parentNavigatorKey: rootKey,
+        path: '/recorder',
+        builder: (context, state) => const RecorderScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: rootKey,
+        path: '/parking',
+        builder: (context, state) => const ParkingScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: rootKey,
+        path: '/dashboard',
+        builder: (context, state) => const LiveDashboardScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: rootKey,
+        path: '/engineering',
+        builder: (context, state) => const EngineeringScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: rootKey,
+        path: '/settings',
+        builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: rootKey,
+        path: '/vehicle',
+        builder: (context, state) => const VehicleDetailScreen(),
+      ),
       GoRoute(
         parentNavigatorKey: rootKey,
         path: '/vehicle/edit',
-        builder: (context, state) => VehicleEditScreen(vehicleId: int.tryParse(state.uri.queryParameters['id'] ?? '')),
+        builder: (context, state) => VehicleEditScreen(
+          vehicleId: int.tryParse(state.uri.queryParameters['id'] ?? ''),
+        ),
       ),
       GoRoute(
         parentNavigatorKey: rootKey,
         path: '/trip/:id',
-        builder: (context, state) => TripDetailScreen(tripId: int.tryParse(state.pathParameters['id'] ?? '') ?? -1),
+        builder: (context, state) => TripDetailScreen(
+          tripId: int.tryParse(state.pathParameters['id'] ?? '') ?? -1,
+        ),
       ),
     ],
   );

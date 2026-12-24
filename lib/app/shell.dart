@@ -29,15 +29,23 @@ class ShellScaffold extends StatelessWidget {
                 child: InkWell(
                   onTap: () => context.push('/recorder'),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
                     child: Row(
                       children: [
-                        Icon(Icons.fiber_manual_record, size: 14, color: scheme.error),
+                        Icon(
+                          Icons.fiber_manual_record,
+                          size: 14,
+                          color: scheme.error,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             'Идёт запись поездки · ${((state.snapshot?.distanceM ?? 0) / 1000).toStringAsFixed(2)} км',
-                            style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700),
+                            style: Theme.of(context).textTheme.labelMedium
+                                ?.copyWith(fontWeight: FontWeight.w700),
                           ),
                         ),
                         const Icon(Icons.chevron_right, size: 18),
@@ -54,15 +62,23 @@ class ShellScaffold extends StatelessWidget {
               return Container(
                 width: double.infinity,
                 color: const Color(0xFFF2B24C).withValues(alpha: 0.16),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.science_outlined, size: 13, color: Color(0xFFF2B24C)),
+                    const Icon(
+                      Icons.science_outlined,
+                      size: 13,
+                      color: Color(0xFFF2B24C),
+                    ),
                     const SizedBox(width: 6),
                     Text(
                       'Демо-режим: синтетические данные',
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(color: const Color(0xFFF2B24C)),
+                      style: Theme.of(context).textTheme.labelSmall
+                          ?.copyWith(color: const Color(0xFFF2B24C)),
                     ),
                   ],
                 ),

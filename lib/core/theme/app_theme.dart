@@ -71,12 +71,27 @@ ThemeData buildGarageTheme(Brightness brightness) {
 
   return base.copyWith(
     textTheme: textTheme.copyWith(
-      headlineMedium: textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.6),
-      headlineSmall: textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.3),
-      titleLarge: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.2),
+      headlineMedium: textTheme.headlineMedium?.copyWith(
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.6,
+      ),
+      headlineSmall: textTheme.headlineSmall?.copyWith(
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.3,
+      ),
+      titleLarge: textTheme.titleLarge?.copyWith(
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.2,
+      ),
       titleMedium: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-      labelLarge: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600, letterSpacing: 0.2),
-      labelSmall: textTheme.labelSmall?.copyWith(letterSpacing: 0.6, fontWeight: FontWeight.w600),
+      labelLarge: textTheme.labelLarge?.copyWith(
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.2,
+      ),
+      labelSmall: textTheme.labelSmall?.copyWith(
+        letterSpacing: 0.6,
+        fontWeight: FontWeight.w600,
+      ),
     ),
     appBarTheme: AppBarTheme(
       backgroundColor: Colors.transparent,
@@ -85,7 +100,10 @@ ThemeData buildGarageTheme(Brightness brightness) {
       scrolledUnderElevation: 0,
       centerTitle: false,
       foregroundColor: scheme.onSurface,
-      titleTextStyle: base.textTheme.titleLarge?.copyWith(color: scheme.onSurface, fontWeight: FontWeight.w700),
+      titleTextStyle: base.textTheme.titleLarge?.copyWith(
+        color: scheme.onSurface,
+        fontWeight: FontWeight.w700,
+      ),
     ),
     cardTheme: CardThemeData(
       color: scheme.surfaceContainer,
@@ -110,7 +128,10 @@ ThemeData buildGarageTheme(Brightness brightness) {
       }),
       iconTheme: WidgetStateProperty.resolveWith((states) {
         final selected = states.contains(WidgetState.selected);
-        return IconThemeData(color: selected ? scheme.primary : scheme.onSurfaceVariant, size: 24);
+        return IconThemeData(
+          color: selected ? scheme.primary : scheme.onSurfaceVariant,
+          size: 24,
+        );
       }),
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -159,9 +180,15 @@ ThemeData buildGarageTheme(Brightness brightness) {
       backgroundColor: scheme.surfaceContainerHigh,
       side: BorderSide(color: scheme.outlineVariant),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      labelStyle: base.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600),
+      labelStyle: base.textTheme.labelMedium?.copyWith(
+        fontWeight: FontWeight.w600,
+      ),
     ),
-    dividerTheme: DividerThemeData(color: scheme.outlineVariant, thickness: 1, space: 1),
+    dividerTheme: DividerThemeData(
+      color: scheme.outlineVariant,
+      thickness: 1,
+      space: 1,
+    ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: scheme.surfaceContainerHighest,
@@ -177,7 +204,9 @@ ThemeData buildGarageTheme(Brightness brightness) {
       backgroundColor: scheme.surfaceContainer,
       surfaceTintColor: Colors.transparent,
       showDragHandle: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
     ),
     listTileTheme: ListTileThemeData(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -185,14 +214,21 @@ ThemeData buildGarageTheme(Brightness brightness) {
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
-        shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
       ),
     ),
   );
 }
 
 /// Tabular numeric style used by metric readouts.
-TextStyle monoStyle(BuildContext context, {double? size, FontWeight? weight, Color? color}) {
+TextStyle monoStyle(
+  BuildContext context, {
+  double? size,
+  FontWeight? weight,
+  Color? color,
+}) {
   return (Theme.of(context).textTheme.titleLarge ?? const TextStyle()).copyWith(
     fontSize: size,
     fontWeight: weight ?? FontWeight.w700,

@@ -9,7 +9,13 @@ import '../../core/clock.dart';
 import '../../core/database/app_database.dart';
 import '../../core/location/location.dart';
 
-enum ParkingCaptureStatus { idle, loading, needsLowAccuracyConfirm, saved, error }
+enum ParkingCaptureStatus {
+  idle,
+  loading,
+  needsLowAccuracyConfirm,
+  saved,
+  error,
+}
 
 class ParkingState {
   const ParkingState({
@@ -44,22 +50,24 @@ class ParkingState {
     bool clearError = false,
     bool clearPending = false,
     bool clearDistance = false,
-  }) =>
-      ParkingState(
-        status: status ?? this.status,
-        errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
-        pendingFix: clearPending ? null : pendingFix ?? this.pendingFix,
-        savedParkingId: savedParkingId ?? this.savedParkingId,
-        distanceM: clearDistance ? null : distanceM ?? this.distanceM,
-        distanceAccuracyM: clearDistance ? null : distanceAccuracyM ?? this.distanceAccuracyM,
-        distanceLoading: distanceLoading ?? this.distanceLoading,
-        distanceError: clearDistance ? null : distanceError ?? this.distanceError,
-      );
+  }) => ParkingState(
+    status: status ?? this.status,
+    errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
+    pendingFix: clearPending ? null : pendingFix ?? this.pendingFix,
+    savedParkingId: savedParkingId ?? this.savedParkingId,
+    distanceM: clearDistance ? null : distanceM ?? this.distanceM,
+    distanceAccuracyM: clearDistance
+        ? null
+        : distanceAccuracyM ?? this.distanceAccuracyM,
+    distanceLoading: distanceLoading ?? this.distanceLoading,
+    distanceError: clearDistance ? null : distanceError ?? this.distanceError,
+  );
 }
 
 /// Manual parking capture and the explicit on-demand distance check.
 class ParkingCubit extends Cubit<ParkingState> {
-  ParkingCubit({required this.db, required this.location, required this.clock}) : super(const ParkingState());
+  ParkingCubit({required this.db, required this.location, required this.clock})
+    : super(const ParkingState());
 
   final AppDatabase db;
   final LocationSource location;
@@ -68,54 +76,76 @@ class ParkingCubit extends Cubit<ParkingState> {
   /// Above this horizontal accuracy the user must consciously confirm saving.
   static const double lowAccuracyThresholdM = 50;
 
-  bool get _busy => state.status == ParkingCaptureStatus.loading || state.distanceLoading;
+  bool get _busy =>
+      state.status == ParkingCaptureStatus.loading || state.distanceLoading;
 
-  Future<void> captureCurrent({required int vehicleId, required bool demo}) async {
+  Future<void> captureCurrent({
+    required int vehicleId,
+    required bool demo,
+  }) async {
     if (state.status == ParkingCaptureStatus.loading) return;
-    emit(state.copyWith(
-      status: ParkingCaptureStatus.loading,
-      clearError: true,
-      clearPending: true,
-      clearDistance: true,
-    ));
+    emit(
+      state.copyWith(
+        status: ParkingCaptureStatus.loading,
+        clearError: true,
+        clearPending: true,
+        clearDistance: true,
+      ),
+    );
     try {
       final fix = await location.current(demo: demo);
       if (!fix.lat.isFinite || !fix.lon.isFinite || fix.accuracyM <= 0) {
-        emit(state.copyWith(
-          status: ParkingCaptureStatus.error,
-          errorMessage: 'Получена некорректная координата. Попробуйте измерить ещё раз.',
-        ));
+        emit(
+          state.copyWith(
+            status: ParkingCaptureStatus.error,
+            errorMessage: 'Получена некорректная координата. Попробуйте измерить ещё раз.',
+          ),
+        );
         return;
       }
       if (!demo && fix.accuracyM > lowAccuracyThresholdM) {
-        emit(state.copyWith(
-          status: ParkingCaptureStatus.needsLowAccuracyConfirm,
-          pendingFix: fix,
-        ));
+        emit(
+          state.copyWith(
+            status: ParkingCaptureStatus.needsLowAccuracyConfirm,
+            pendingFix: fix,
+          ),
+        );
         return;
       }
       await _saveFix(vehicleId: vehicleId, fix: fix);
     } on LocationException catch (e) {
-      emit(state.copyWith(status: ParkingCaptureStatus.error, errorMessage: e.message));
+      emit(
+        state.copyWith(
+          status: ParkingCaptureStatus.error,
+          errorMessage: e.message,
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        status: ParkingCaptureStatus.error,
-        errorMessage: 'Не удалось получить координаты: $e',
-      ));
+      emit(
+        state.copyWith(
+          status: ParkingCaptureStatus.error,
+          errorMessage: 'Не удалось получить координаты: $e',
+        ),
+      );
     }
   }
 
   Future<void> confirmLowAccuracy({required int vehicleId}) async {
     final fix = state.pendingFix;
-    if (fix == null || state.status != ParkingCaptureStatus.needsLowAccuracyConfirm) return;
+    if (fix == null ||
+        state.status != ParkingCaptureStatus.needsLowAccuracyConfirm) {
+      return;
+    }
     emit(state.copyWith(status: ParkingCaptureStatus.loading));
     try {
       await _saveFix(vehicleId: vehicleId, fix: fix);
     } catch (e) {
-      emit(state.copyWith(
-        status: ParkingCaptureStatus.error,
-        errorMessage: 'Не удалось сохранить парковку: $e',
-      ));
+      emit(
+        state.copyWith(
+          status: ParkingCaptureStatus.error,
+          errorMessage: 'Не удалось сохранить парковку: $e',
+        ),
+      );
     }
   }
 
@@ -124,32 +154,42 @@ class ParkingCubit extends Cubit<ParkingState> {
     emit(state.copyWith(status: ParkingCaptureStatus.idle, clearPending: true));
   }
 
-  Future<void> _saveFix({required int vehicleId, required LocationFix fix}) async {
+  Future<void> _saveFix({
+    required int vehicleId,
+    required LocationFix fix,
+  }) async {
     final now = clock.nowUtcMs();
-    final id = await db.insertParking(ParkingLocationsCompanion.insert(
-      vehicleId: vehicleId,
-      lat: fix.lat,
-      lon: fix.lon,
-      accuracyM: fix.accuracyM,
-      capturedAtUtcMs: fix.tsUtcMs,
-      source: fix.source,
-      note: const Value(null),
-      demo: Value(fix.demo),
-      createdAtUtcMs: now,
-    ));
-    emit(state.copyWith(
-      status: ParkingCaptureStatus.saved,
-      savedParkingId: id,
-      clearPending: true,
-      clearError: true,
-      pendingFix: null,
-    ));
+    final id = await db.insertParking(
+      ParkingLocationsCompanion.insert(
+        vehicleId: vehicleId,
+        lat: fix.lat,
+        lon: fix.lon,
+        accuracyM: fix.accuracyM,
+        capturedAtUtcMs: fix.tsUtcMs,
+        source: fix.source,
+        note: const Value(null),
+        demo: Value(fix.demo),
+        createdAtUtcMs: now,
+      ),
+    );
+    emit(
+      state.copyWith(
+        status: ParkingCaptureStatus.saved,
+        savedParkingId: id,
+        clearPending: true,
+        clearError: true,
+        pendingFix: null,
+      ),
+    );
   }
 
   Future<bool> updateNote(int parkingId, String? note) async {
     try {
       final trimmed = note?.trim();
-      await db.updateParkingNote(parkingId, trimmed == null || trimmed.isEmpty ? null : trimmed);
+      await db.updateParkingNote(
+        parkingId,
+        trimmed == null || trimmed.isEmpty ? null : trimmed,
+      );
       return true;
     } catch (e) {
       emit(state.copyWith(errorMessage: 'Не удалось сохранить заметку: $e'));
@@ -164,7 +204,9 @@ class ParkingCubit extends Cubit<ParkingState> {
       await dir.create(recursive: true);
       final ext = p.extension(sourcePath).toLowerCase();
       final safeExt = ext.isEmpty || ext.length > 6 ? '.jpg' : ext;
-      final target = File(p.join(dir.path, 'parking_${parkingId}_${clock.nowUtcMs()}$safeExt'));
+      final target = File(
+        p.join(dir.path, 'parking_${parkingId}_${clock.nowUtcMs()}$safeExt'),
+      );
       await File(sourcePath).copy(target.path);
       await db.setParkingPhoto(
         parkingId,
@@ -174,7 +216,9 @@ class ParkingCubit extends Cubit<ParkingState> {
       if (!isClosed) emit(state.copyWith(clearError: true));
       return target.path;
     } catch (e) {
-      if (!isClosed) emit(state.copyWith(errorMessage: 'Не удалось прикрепить фото: $e'));
+      if (!isClosed) {
+        emit(state.copyWith(errorMessage: 'Не удалось прикрепить фото: $e'));
+      }
       return null;
     }
   }
@@ -185,35 +229,52 @@ class ParkingCubit extends Cubit<ParkingState> {
     required bool demo,
   }) async {
     if (state.distanceLoading) return;
-    emit(state.copyWith(distanceLoading: true, clearDistance: true, clearError: true));
+    emit(
+      state.copyWith(
+        distanceLoading: true,
+        clearDistance: true,
+        clearError: true,
+      ),
+    );
     try {
       final fix = await location.current(demo: demo);
-      final distance = haversineMeters(fix.lat, fix.lon, parking.lat, parking.lon);
-      emit(ParkingState(
-        status: state.status,
-        errorMessage: state.errorMessage,
-        pendingFix: state.pendingFix,
-        savedParkingId: state.savedParkingId,
-        distanceM: distance,
-        distanceAccuracyM: fix.accuracyM,
-        distanceLoading: false,
-      ));
+      final distance = haversineMeters(
+        fix.lat,
+        fix.lon,
+        parking.lat,
+        parking.lon,
+      );
+      emit(
+        ParkingState(
+          status: state.status,
+          errorMessage: state.errorMessage,
+          pendingFix: state.pendingFix,
+          savedParkingId: state.savedParkingId,
+          distanceM: distance,
+          distanceAccuracyM: fix.accuracyM,
+          distanceLoading: false,
+        ),
+      );
     } on LocationException catch (e) {
-      emit(ParkingState(
-        status: state.status,
-        errorMessage: state.errorMessage,
-        pendingFix: state.pendingFix,
-        savedParkingId: state.savedParkingId,
-        distanceError: e.message,
-      ));
+      emit(
+        ParkingState(
+          status: state.status,
+          errorMessage: state.errorMessage,
+          pendingFix: state.pendingFix,
+          savedParkingId: state.savedParkingId,
+          distanceError: e.message,
+        ),
+      );
     } catch (e) {
-      emit(ParkingState(
-        status: state.status,
-        errorMessage: state.errorMessage,
-        pendingFix: state.pendingFix,
-        savedParkingId: state.savedParkingId,
-        distanceError: 'Не удалось измерить расстояние: $e',
-      ));
+      emit(
+        ParkingState(
+          status: state.status,
+          errorMessage: state.errorMessage,
+          pendingFix: state.pendingFix,
+          savedParkingId: state.savedParkingId,
+          distanceError: 'Не удалось измерить расстояние: $e',
+        ),
+      );
     }
   }
 

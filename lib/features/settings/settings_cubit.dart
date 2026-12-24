@@ -16,11 +16,15 @@ class SettingsState {
   final ThemeMode themeMode;
   final bool demoMode;
 
-  SettingsState copyWith({bool? loaded, ThemeMode? themeMode, bool? demoMode}) => SettingsState(
-        loaded: loaded ?? this.loaded,
-        themeMode: themeMode ?? this.themeMode,
-        demoMode: demoMode ?? this.demoMode,
-      );
+  SettingsState copyWith({
+    bool? loaded,
+    ThemeMode? themeMode,
+    bool? demoMode,
+  }) => SettingsState(
+    loaded: loaded ?? this.loaded,
+    themeMode: themeMode ?? this.themeMode,
+    demoMode: demoMode ?? this.demoMode,
+  );
 }
 
 class SettingsCubit extends Cubit<SettingsState> {
@@ -37,11 +41,13 @@ class SettingsCubit extends Cubit<SettingsState> {
       'system' => ThemeMode.system,
       _ => ThemeMode.dark,
     };
-    emit(SettingsState(
-      loaded: true,
-      themeMode: mode,
-      demoMode: values['demo_mode'] == 'true',
-    ));
+    emit(
+      SettingsState(
+        loaded: true,
+        themeMode: mode,
+        demoMode: values['demo_mode'] == 'true',
+      ),
+    );
   }
 
   Future<void> setThemeMode(ThemeMode mode) async {

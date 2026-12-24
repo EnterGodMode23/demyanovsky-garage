@@ -8846,11 +8846,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $AppSettingsTable appSettings = $AppSettingsTable(this);
   late final Index idxTripsVehicle = Index(
     'idx_trips_vehicle',
-    'CREATE INDEX idx_trips_vehicle ON vehicles ()',
-  );
-  late final Index idxTripStarted = Index(
-    'idx_trip_started',
-    'CREATE INDEX idx_trip_started ON trips (vehicle_id, started_at_utc_ms)',
+    'CREATE INDEX idx_trips_vehicle ON trips (vehicle_id, started_at_utc_ms)',
   );
   late final Index idxLocationTripTs = Index(
     'idx_location_trip_ts',
@@ -8891,7 +8887,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     attachments,
     appSettings,
     idxTripsVehicle,
-    idxTripStarted,
     idxLocationTripTs,
     idxMotionTripTs,
     idxObdTripTs,

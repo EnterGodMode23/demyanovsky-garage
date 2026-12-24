@@ -36,7 +36,8 @@ class VehicleDetailScreen extends StatelessWidget {
               if (vehicle != null)
                 IconButton(
                   tooltip: l10n.vehicleEditTitle,
-                  onPressed: () => context.push('/vehicle/edit?id=${vehicle.id}'),
+                  onPressed: () =>
+                      context.push('/vehicle/edit?id=${vehicle.id}'),
                   icon: const Icon(Icons.edit_outlined),
                 ),
             ],
@@ -62,24 +63,61 @@ class VehicleDetailScreen extends StatelessWidget {
                         children: [
                           Row(
                             children: [
-                              Expanded(child: Text(vehicle.name, style: Theme.of(context).textTheme.headlineSmall)),
-                              StatusPill(label: '${vehicle.year}', color: scheme.primary),
+                              Expanded(
+                                child: Text(
+                                  vehicle.name,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineSmall,
+                                ),
+                              ),
+                              StatusPill(
+                                label: '${vehicle.year}',
+                                color: scheme.primary,
+                              ),
                             ],
                           ),
                           const SizedBox(height: 4),
-                          Text('${vehicle.make} ${vehicle.model}', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
+                          Text(
+                            '${vehicle.make} ${vehicle.model}',
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(color: scheme.onSurfaceVariant),
+                          ),
                           const SizedBox(height: 16),
-                          _SpecRow(icon: Icons.settings_suggest_outlined, label: 'Двигатель', value: vehicle.engine),
-                          _SpecRow(icon: Icons.account_tree_outlined, label: 'Трансмиссия', value: vehicle.transmission),
-                          _SpecRow(icon: Icons.explore_outlined, label: 'Привод', value: vehicle.drivetrain),
-                          _SpecRow(icon: Icons.fingerprint, label: 'VIN', value: vehicle.vin ?? 'не указан'),
+                          _SpecRow(
+                            icon: Icons.settings_suggest_outlined,
+                            label: 'Двигатель',
+                            value: vehicle.engine,
+                          ),
+                          _SpecRow(
+                            icon: Icons.account_tree_outlined,
+                            label: 'Трансмиссия',
+                            value: vehicle.transmission,
+                          ),
+                          _SpecRow(
+                            icon: Icons.explore_outlined,
+                            label: 'Привод',
+                            value: vehicle.drivetrain,
+                          ),
+                          _SpecRow(
+                            icon: Icons.fingerprint,
+                            label: 'VIN',
+                            value: vehicle.vin ?? 'не указан',
+                          ),
                           if (vehicle.notes != null) ...[
                             const SizedBox(height: 8),
                             Container(
                               width: double.infinity,
                               padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(color: scheme.surfaceContainerHigh, borderRadius: BorderRadius.circular(12)),
-                              child: Text(vehicle.notes!, style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.4)),
+                              decoration: BoxDecoration(
+                                color: scheme.surfaceContainerHigh,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                vehicle.notes!,
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(height: 1.4),
+                              ),
                             ),
                           ],
                         ],
@@ -90,7 +128,10 @@ class VehicleDetailScreen extends StatelessWidget {
                       trailing: TextButton.icon(
                         onPressed: () => showDialog<void>(
                           context: context,
-                          builder: (_) => _AddOdometerDialog(vehicleId: vehicle.id, currentKm: state.odometer?.odometerKm),
+                          builder: (_) => _AddOdometerDialog(
+                            vehicleId: vehicle.id,
+                            currentKm: state.odometer?.odometerKm,
+                          ),
                         ),
                         icon: const Icon(Icons.add, size: 18),
                         label: const Text('Записать'),
@@ -103,20 +144,38 @@ class VehicleDetailScreen extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('Текущий одометр', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
+                                Text(
+                                  'Текущий одометр',
+                                  style: Theme.of(context).textTheme.labelSmall
+                                      ?.copyWith(
+                                        color: scheme.onSurfaceVariant,
+                                      ),
+                                ),
                                 const SizedBox(height: 4),
-                                Text(formatOdometer(state.odometer?.odometerKm), style: Theme.of(context).textTheme.headlineSmall),
+                                Text(
+                                  formatOdometer(state.odometer?.odometerKm),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineSmall,
+                                ),
                                 if (state.odometer != null) ...[
                                   const SizedBox(height: 4),
                                   Text(
                                     'Записано ${formatDateTime(state.odometer!.recordedAtUtcMs)}${state.odometer!.source == 'obd' ? ' · OBD' : ' · вручную'}',
-                                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                                    style: Theme.of(context).textTheme.bodySmall
+                                        ?.copyWith(
+                                          color: scheme.onSurfaceVariant,
+                                        ),
                                   ),
                                 ],
                               ],
                             ),
                           ),
-                          Icon(Icons.speed_outlined, color: scheme.primary, size: 32),
+                          Icon(
+                            Icons.speed_outlined,
+                            color: scheme.primary,
+                            size: 32,
+                          ),
                         ],
                       ),
                     ),
@@ -125,7 +184,10 @@ class VehicleDetailScreen extends StatelessWidget {
                       trailing: TextButton.icon(
                         onPressed: () => showDialog<void>(
                           context: context,
-                          builder: (_) => _AddComponentDialog(vehicleId: vehicle.id, currentOdometerKm: state.odometer?.odometerKm),
+                          builder: (_) => _AddComponentDialog(
+                            vehicleId: vehicle.id,
+                            currentOdometerKm: state.odometer?.odometerKm,
+                          ),
                         ),
                         icon: const Icon(Icons.add, size: 18),
                         label: const Text('Добавить'),
@@ -135,19 +197,30 @@ class VehicleDetailScreen extends StatelessWidget {
                       AppCard(
                         child: Row(
                           children: [
-                            Icon(Icons.inventory_2_outlined, color: scheme.onSurfaceVariant),
+                            Icon(
+                              Icons.inventory_2_outlined,
+                              color: scheme.onSurfaceVariant,
+                            ),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Text(
                                 'Пока нет записей об узлах. Добавьте фильтры, масло, тормоза и другие детали с ценой и пробегом установки.',
-                                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, height: 1.35),
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(
+                                      color: scheme.onSurfaceVariant,
+                                      height: 1.35,
+                                    ),
                               ),
                             ),
                           ],
                         ),
                       )
                     else
-                      for (final c in state.components) Padding(padding: const EdgeInsets.only(bottom: 10), child: _ComponentCard(component: c)),
+                      for (final c in state.components)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: _ComponentCard(component: c),
+                        ),
                   ],
                 ),
         );
@@ -157,7 +230,11 @@ class VehicleDetailScreen extends StatelessWidget {
 }
 
 class _SpecRow extends StatelessWidget {
-  const _SpecRow({required this.icon, required this.label, required this.value});
+  const _SpecRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
 
   final IconData icon;
   final String label;
@@ -173,9 +250,21 @@ class _SpecRow extends StatelessWidget {
         children: [
           Icon(icon, size: 18, color: scheme.onSurfaceVariant),
           const SizedBox(width: 10),
-          SizedBox(width: 110, child: Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant))),
+          SizedBox(
+            width: 110,
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+          ),
           Expanded(
-            child: Text(value, textAlign: TextAlign.right, style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(fontWeight: FontWeight.w600),
+            ),
           ),
         ],
       ),
@@ -192,8 +281,10 @@ class _ComponentCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final details = <String>[
-      if (component.installedOdometerKm != null) 'установлен на ${formatOdometer(component.installedOdometerKm)}',
-      if (component.installedAtUtcMs != null) formatDate(component.installedAtUtcMs!),
+      if (component.installedOdometerKm != null)
+        'установлен на ${formatOdometer(component.installedOdometerKm)}',
+      if (component.installedAtUtcMs != null)
+        formatDate(component.installedAtUtcMs!),
       if (component.costMinor != null) formatCostMinor(component.costMinor),
     ];
     return AppCard(
@@ -204,8 +295,15 @@ class _ComponentCard extends StatelessWidget {
           Container(
             width: 38,
             height: 38,
-            decoration: BoxDecoration(color: scheme.secondary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(11)),
-            child: Icon(Icons.build_outlined, size: 19, color: scheme.secondary),
+            decoration: BoxDecoration(
+              color: scheme.secondary.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: Icon(
+              Icons.build_outlined,
+              size: 19,
+              color: scheme.secondary,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -214,21 +312,44 @@ class _ComponentCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Expanded(child: Text(component.name, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700))),
-                    StatusPill(label: componentKinds[component.kind] ?? component.kind, color: scheme.onSurfaceVariant, dense: true),
+                    Expanded(
+                      child: Text(
+                        component.name,
+                        style: Theme.of(context).textTheme.titleSmall
+                            ?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    StatusPill(
+                      label: componentKinds[component.kind] ?? component.kind,
+                      color: scheme.onSurfaceVariant,
+                      dense: true,
+                    ),
                   ],
                 ),
                 if (component.details != null) ...[
                   const SizedBox(height: 3),
-                  Text(component.details!, style: Theme.of(context).textTheme.bodySmall),
+                  Text(
+                    component.details!,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                 ],
                 if (details.isNotEmpty) ...[
                   const SizedBox(height: 4),
-                  Text(details.join(' · '), style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+                  Text(
+                    details.join(' · '),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: scheme.onSurfaceVariant),
+                  ),
                 ],
                 if (component.note != null) ...[
                   const SizedBox(height: 4),
-                  Text(component.note!, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, fontStyle: FontStyle.italic)),
+                  Text(
+                    component.note!,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
                 ],
               ],
             ),
@@ -265,11 +386,16 @@ class _AddOdometerDialogState extends State<_AddOdometerDialog> {
   Future<void> _save() async {
     final km = int.tryParse(_km.text.trim());
     if (km == null || km < 0 || km > 3000000) {
-      setState(() => _error = 'Введите корректный пробег в километрах (целое число).');
+      setState(
+        () => _error = 'Введите корректный пробег в километрах (целое число).',
+      );
       return;
     }
     if (widget.currentKm != null && km < widget.currentKm!) {
-      setState(() => _error = 'Новый пробег не может быть меньше текущего (${widget.currentKm} км).');
+      setState(
+        () => _error =
+            'Новый пробег не может быть меньше текущего (${widget.currentKm} км).',
+      );
       return;
     }
     setState(() {
@@ -277,11 +403,11 @@ class _AddOdometerDialogState extends State<_AddOdometerDialog> {
       _error = null;
     });
     final ok = await context.read<GarageCubit>().addOdometer(
-          vehicleId: widget.vehicleId,
-          odometerKm: km,
-          recordedAtUtcMs: DateTime.now().toUtc().millisecondsSinceEpoch,
-          note: _note.text,
-        );
+      vehicleId: widget.vehicleId,
+      odometerKm: km,
+      recordedAtUtcMs: DateTime.now().toUtc().millisecondsSinceEpoch,
+      note: _note.text,
+    );
     if (!mounted) return;
     if (ok) {
       Navigator.of(context).pop();
@@ -304,22 +430,44 @@ class _AddOdometerDialogState extends State<_AddOdometerDialog> {
             controller: _km,
             keyboardType: TextInputType.number,
             autofocus: true,
-            decoration: InputDecoration(labelText: 'Одометр, км', hintText: widget.currentKm == null ? 'например, 443563' : 'не меньше ${widget.currentKm}'),
+            decoration: InputDecoration(
+              labelText: 'Одометр, км',
+              hintText: widget.currentKm == null
+                  ? 'например, 443563'
+                  : 'не меньше ${widget.currentKm}',
+            ),
           ),
           const SizedBox(height: 10),
           TextField(
             controller: _note,
-            decoration: const InputDecoration(labelText: 'Заметка (необязательно)'),
+            decoration: const InputDecoration(
+              labelText: 'Заметка (необязательно)',
+            ),
           ),
           if (_error != null) ...[
             const SizedBox(height: 10),
-            Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            Text(
+              _error!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
           ],
         ],
       ),
       actions: [
-        TextButton(onPressed: _saving ? null : () => Navigator.of(context).pop(), child: const Text('Отмена')),
-        FilledButton(onPressed: _saving ? null : _save, child: _saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Сохранить')),
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.of(context).pop(),
+          child: const Text('Отмена'),
+        ),
+        FilledButton(
+          onPressed: _saving ? null : _save,
+          child: _saving
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text('Сохранить'),
+        ),
       ],
     );
   }
@@ -366,7 +514,9 @@ class _AddComponentDialogState extends State<_AddComponentDialog> {
     if (costText.isNotEmpty) {
       final rub = double.tryParse(costText);
       if (rub == null || rub < 0) {
-        setState(() => _error = 'Цена должна быть неотрицательным числом в рублях.');
+        setState(
+          () => _error = 'Цена должна быть неотрицательным числом в рублях.',
+        );
         return;
       }
       costMinor = (rub * 100).round();
@@ -376,7 +526,9 @@ class _AddComponentDialogState extends State<_AddComponentDialog> {
     if (odoText.isNotEmpty) {
       odo = int.tryParse(odoText);
       if (odo == null || odo < 0) {
-        setState(() => _error = 'Пробег установки должен быть целым числом км.');
+        setState(
+          () => _error = 'Пробег установки должен быть целым числом км.',
+        );
         return;
       }
     }
@@ -385,15 +537,15 @@ class _AddComponentDialogState extends State<_AddComponentDialog> {
       _error = null;
     });
     final ok = await context.read<GarageCubit>().addComponent(
-          vehicleId: widget.vehicleId,
-          kind: _kind,
-          name: name,
-          details: _details.text,
-          installedOdometerKm: odo,
-          installedAtUtcMs: DateTime.now().toUtc().millisecondsSinceEpoch,
-          costMinor: costMinor,
-          note: _note.text,
-        );
+      vehicleId: widget.vehicleId,
+      kind: _kind,
+      name: name,
+      details: _details.text,
+      installedOdometerKm: odo,
+      installedAtUtcMs: DateTime.now().toUtc().millisecondsSinceEpoch,
+      costMinor: costMinor,
+      note: _note.text,
+    );
     if (!mounted) return;
     if (ok) {
       Navigator.of(context).pop();
@@ -416,33 +568,82 @@ class _AddComponentDialogState extends State<_AddComponentDialog> {
             DropdownButtonFormField<String>(
               initialValue: _kind,
               decoration: const InputDecoration(labelText: 'Категория'),
-              items: [for (final e in componentKinds.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
+              items: [
+                for (final e in componentKinds.entries)
+                  DropdownMenuItem(value: e.key, child: Text(e.value)),
+              ],
               onChanged: (v) => setState(() => _kind = v ?? 'other'),
             ),
             const SizedBox(height: 10),
-            TextField(controller: _name, autofocus: true, decoration: const InputDecoration(labelText: 'Название *', hintText: 'например, масляный фильтр')),
+            TextField(
+              controller: _name,
+              autofocus: true,
+              decoration: const InputDecoration(
+                labelText: 'Название *',
+                hintText: 'например, масляный фильтр',
+              ),
+            ),
             const SizedBox(height: 10),
-            TextField(controller: _details, decoration: const InputDecoration(labelText: 'Артикул / характеристики')),
+            TextField(
+              controller: _details,
+              decoration: const InputDecoration(
+                labelText: 'Артикул / характеристики',
+              ),
+            ),
             const SizedBox(height: 10),
             Row(
               children: [
-                Expanded(child: TextField(controller: _odometer, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Пробег установки, км'))),
+                Expanded(
+                  child: TextField(
+                    controller: _odometer,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: 'Пробег установки, км',
+                    ),
+                  ),
+                ),
                 const SizedBox(width: 10),
-                Expanded(child: TextField(controller: _cost, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Цена, ₽'))),
+                Expanded(
+                  child: TextField(
+                    controller: _cost,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: const InputDecoration(labelText: 'Цена, ₽'),
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 10),
-            TextField(controller: _note, decoration: const InputDecoration(labelText: 'Заметка')),
+            TextField(
+              controller: _note,
+              decoration: const InputDecoration(labelText: 'Заметка'),
+            ),
             if (_error != null) ...[
               const SizedBox(height: 10),
-              Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              Text(
+                _error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
             ],
           ],
         ),
       ),
       actions: [
-        TextButton(onPressed: _saving ? null : () => Navigator.of(context).pop(), child: const Text('Отмена')),
-        FilledButton(onPressed: _saving ? null : _save, child: _saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Сохранить')),
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.of(context).pop(),
+          child: const Text('Отмена'),
+        ),
+        FilledButton(
+          onPressed: _saving ? null : _save,
+          child: _saving
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text('Сохранить'),
+        ),
       ],
     );
   }

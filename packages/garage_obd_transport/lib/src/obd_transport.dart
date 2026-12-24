@@ -129,7 +129,7 @@ class MockReply {
 typedef MockResponder = List<MockReply> Function(String command);
 
 class _MockRx {
-  _MockRx(this.bytes, this.readyAt, {this.closed = false, this.errorCode});
+  _MockRx(this.bytes, this.readyAt) : errorCode = null, closed = false;
   final List<int> bytes;
   final DateTime readyAt;
   final bool closed;
@@ -252,8 +252,9 @@ class MockObdTransport implements ObdTransport {
         final now = DateTime.now();
         if (!next.readyAt.isAfter(now)) {
           _rx.removeFirst();
-          if (next.closed)
+          if (next.closed) {
             return TransportChunk.closed(next.errorCode ?? 'closed');
+          }
           return TransportChunk(next.bytes);
         }
         final wait = next.readyAt.difference(now);
@@ -271,8 +272,9 @@ class MockObdTransport implements ObdTransport {
       if (remaining <= Duration.zero) return const TransportChunk([]);
       await _waitOrWake(remaining);
       if (DateTime.now().isAfter(deadline)) {
-        if (_rx.isNotEmpty && !_rx.first.readyAt.isAfter(DateTime.now()))
+        if (_rx.isNotEmpty && !_rx.first.readyAt.isAfter(DateTime.now())) {
           continue;
+        }
         return const TransportChunk([]);
       }
     }

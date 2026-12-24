@@ -5,7 +5,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/database/app_database.dart';
 import '../../core/recording/recording_service.dart';
 
-enum TripRecorderStatus { idle, starting, recording, stopping, completed, error }
+enum TripRecorderStatus {
+  idle,
+  starting,
+  recording,
+  stopping,
+  completed,
+  error,
+}
 
 sealed class TripRecorderEvent {
   const TripRecorderEvent();
@@ -59,8 +66,12 @@ class TripRecorderState {
   final String? errorMessage;
   final List<Trip> recoveredTrips;
 
-  bool get isActive => status == TripRecorderStatus.recording || status == TripRecorderStatus.starting;
-  bool get isBusy => status == TripRecorderStatus.starting || status == TripRecorderStatus.stopping;
+  bool get isActive =>
+      status == TripRecorderStatus.recording ||
+      status == TripRecorderStatus.starting;
+  bool get isBusy =>
+      status == TripRecorderStatus.starting ||
+      status == TripRecorderStatus.stopping;
 }
 
 /// Presentation state machine around [RecordingService]. All state changes
@@ -90,49 +101,66 @@ class TripRecorderBloc extends Bloc<TripRecorderEvent, TripRecorderState> {
 
   String _errorText(Object e, {required bool start}) => e is RecordingException
       ? e.message
-      : (start ? 'Не удалось начать запись: $e' : 'Не удалось завершить запись: $e');
+      : (start
+            ? 'Не удалось начать запись: $e'
+            : 'Не удалось завершить запись: $e');
 
-  String _errorCode(Object e) => e is RecordingException ? e.code : 'recording_error';
+  String _errorCode(Object e) =>
+      e is RecordingException ? e.code : 'recording_error';
 
-  Future<void> _onStarted(RecorderStarted event, Emitter<TripRecorderState> emit) async {
-    if (state.status != TripRecorderStatus.idle && state.status != TripRecorderStatus.error) {
+  Future<void> _onStarted(
+    RecorderStarted event,
+    Emitter<TripRecorderState> emit,
+  ) async {
+    if (state.status != TripRecorderStatus.idle &&
+        state.status != TripRecorderStatus.error) {
       return;
     }
-    emit(TripRecorderState(
-      status: TripRecorderStatus.starting,
-      snapshot: state.snapshot,
-      recoveredTrips: state.recoveredTrips,
-    ));
+    emit(
+      TripRecorderState(
+        status: TripRecorderStatus.starting,
+        snapshot: state.snapshot,
+        recoveredTrips: state.recoveredTrips,
+      ),
+    );
     try {
       await service.start(vehicleId: event.vehicleId, demo: event.demo);
       if (state.status == TripRecorderStatus.starting) {
         final snap = service.currentSnapshot;
-        emit(TripRecorderState(
-          status: snap.phase == RecordingPhase.recording ? TripRecorderStatus.recording : TripRecorderStatus.idle,
-          snapshot: snap,
-          recoveredTrips: state.recoveredTrips,
-        ));
+        emit(
+          TripRecorderState(
+            status: snap.phase == RecordingPhase.recording
+                ? TripRecorderStatus.recording
+                : TripRecorderStatus.idle,
+            snapshot: snap,
+            recoveredTrips: state.recoveredTrips,
+          ),
+        );
       }
       if (_pendingAutoStop && service.isRecording) {
         _pendingAutoStop = false;
         add(const RecorderStopRequested());
       }
     } on RecordingException catch (e) {
-      emit(TripRecorderState(
-        status: TripRecorderStatus.error,
-        snapshot: state.snapshot,
-        errorCode: e.code,
-        errorMessage: e.message,
-        recoveredTrips: state.recoveredTrips,
-      ));
+      emit(
+        TripRecorderState(
+          status: TripRecorderStatus.error,
+          snapshot: state.snapshot,
+          errorCode: e.code,
+          errorMessage: e.message,
+          recoveredTrips: state.recoveredTrips,
+        ),
+      );
     } catch (e) {
-      emit(TripRecorderState(
-        status: TripRecorderStatus.error,
-        snapshot: state.snapshot,
-        errorCode: _errorCode(e),
-        errorMessage: _errorText(e, start: true),
-        recoveredTrips: state.recoveredTrips,
-      ));
+      emit(
+        TripRecorderState(
+          status: TripRecorderStatus.error,
+          snapshot: state.snapshot,
+          errorCode: _errorCode(e),
+          errorMessage: _errorText(e, start: true),
+          recoveredTrips: state.recoveredTrips,
+        ),
+      );
     }
   }
 
@@ -141,41 +169,54 @@ class TripRecorderBloc extends Bloc<TripRecorderEvent, TripRecorderState> {
     switch (state.status) {
       case TripRecorderStatus.starting:
         if (snapshot.phase == RecordingPhase.recording) {
-          emit(TripRecorderState(
-            status: TripRecorderStatus.recording,
-            snapshot: snapshot,
-            recoveredTrips: state.recoveredTrips,
-          ));
+          emit(
+            TripRecorderState(
+              status: TripRecorderStatus.recording,
+              snapshot: snapshot,
+              recoveredTrips: state.recoveredTrips,
+            ),
+          );
         }
       case TripRecorderStatus.recording:
         if (snapshot.phase == RecordingPhase.stopping) {
-          emit(TripRecorderState(
+          emit(
+            TripRecorderState(
+              status: TripRecorderStatus.stopping,
+              snapshot: snapshot,
+              recoveredTrips: state.recoveredTrips,
+            ),
+          );
+        } else {
+          emit(
+            TripRecorderState(
+              status: TripRecorderStatus.recording,
+              snapshot: snapshot,
+              recoveredTrips: state.recoveredTrips,
+            ),
+          );
+        }
+      case TripRecorderStatus.stopping:
+        emit(
+          TripRecorderState(
             status: TripRecorderStatus.stopping,
             snapshot: snapshot,
             recoveredTrips: state.recoveredTrips,
-          ));
-        } else {
-          emit(TripRecorderState(
-            status: TripRecorderStatus.recording,
-            snapshot: snapshot,
-            recoveredTrips: state.recoveredTrips,
-          ));
-        }
-      case TripRecorderStatus.stopping:
-        emit(TripRecorderState(
-          status: TripRecorderStatus.stopping,
-          snapshot: snapshot,
-          recoveredTrips: state.recoveredTrips,
-        ));
+          ),
+        );
       default:
         break;
     }
   }
 
-  Future<void> _onStopRequested(RecorderStopRequested event, Emitter<TripRecorderState> emit) =>
-      _finishStop(emit);
+  Future<void> _onStopRequested(
+    RecorderStopRequested event,
+    Emitter<TripRecorderState> emit,
+  ) => _finishStop(emit);
 
-  Future<void> _onAutoStop(RecorderAutoStopRequested event, Emitter<TripRecorderState> emit) async {
+  Future<void> _onAutoStop(
+    RecorderAutoStopRequested event,
+    Emitter<TripRecorderState> emit,
+  ) async {
     if (state.status == TripRecorderStatus.starting) {
       // Notification stop arrived while permissions/session were still
       // starting. Stop as soon as start finishes; _onStarted picks this up.
@@ -186,44 +227,56 @@ class TripRecorderBloc extends Bloc<TripRecorderEvent, TripRecorderState> {
   }
 
   Future<void> _finishStop(Emitter<TripRecorderState> emit) async {
-    if (state.status != TripRecorderStatus.recording && state.status != TripRecorderStatus.starting) {
+    if (state.status != TripRecorderStatus.recording &&
+        state.status != TripRecorderStatus.starting) {
       return;
     }
-    emit(TripRecorderState(
-      status: TripRecorderStatus.stopping,
-      snapshot: state.snapshot ?? service.currentSnapshot,
-      recoveredTrips: state.recoveredTrips,
-    ));
+    emit(
+      TripRecorderState(
+        status: TripRecorderStatus.stopping,
+        snapshot: state.snapshot ?? service.currentSnapshot,
+        recoveredTrips: state.recoveredTrips,
+      ),
+    );
     try {
       final trip = await service.stop();
       if (trip != null) {
-        emit(TripRecorderState(
-          status: TripRecorderStatus.completed,
-          snapshot: service.currentSnapshot,
-          completedTripId: trip.id,
-          recoveredTrips: state.recoveredTrips,
-        ));
+        emit(
+          TripRecorderState(
+            status: TripRecorderStatus.completed,
+            snapshot: service.currentSnapshot,
+            completedTripId: trip.id,
+            recoveredTrips: state.recoveredTrips,
+          ),
+        );
       } else {
-        emit(TripRecorderState(
-          status: TripRecorderStatus.error,
-          snapshot: service.currentSnapshot,
-          errorCode: 'no_active_trip',
-          errorMessage: 'Активная запись не найдена',
-          recoveredTrips: state.recoveredTrips,
-        ));
+        emit(
+          TripRecorderState(
+            status: TripRecorderStatus.error,
+            snapshot: service.currentSnapshot,
+            errorCode: 'no_active_trip',
+            errorMessage: 'Активная запись не найдена',
+            recoveredTrips: state.recoveredTrips,
+          ),
+        );
       }
     } catch (e) {
-      emit(TripRecorderState(
-        status: TripRecorderStatus.error,
-        snapshot: service.currentSnapshot,
-        errorCode: _errorCode(e),
-        errorMessage: _errorText(e, start: false),
-        recoveredTrips: state.recoveredTrips,
-      ));
+      emit(
+        TripRecorderState(
+          status: TripRecorderStatus.error,
+          snapshot: service.currentSnapshot,
+          errorCode: _errorCode(e),
+          errorMessage: _errorText(e, start: false),
+          recoveredTrips: state.recoveredTrips,
+        ),
+      );
     }
   }
 
-  void _onCompletionConsumed(RecorderCompletionConsumed event, Emitter<TripRecorderState> emit) {
+  void _onCompletionConsumed(
+    RecorderCompletionConsumed event,
+    Emitter<TripRecorderState> emit,
+  ) {
     final pending = _pendingAutoStop;
     _pendingAutoStop = false;
     if (pending && service.isRecording) {
@@ -232,27 +285,41 @@ class TripRecorderBloc extends Bloc<TripRecorderEvent, TripRecorderState> {
     emit(TripRecorderState(recoveredTrips: state.recoveredTrips));
   }
 
-  void _onErrorDismissed(RecorderErrorDismissed event, Emitter<TripRecorderState> emit) {
+  void _onErrorDismissed(
+    RecorderErrorDismissed event,
+    Emitter<TripRecorderState> emit,
+  ) {
     final pending = _pendingAutoStop;
     _pendingAutoStop = false;
-    emit(TripRecorderState(
-      status: service.isRecording ? TripRecorderStatus.recording : TripRecorderStatus.idle,
-      snapshot: service.currentSnapshot.phase == RecordingPhase.idle ? null : state.snapshot,
-      recoveredTrips: state.recoveredTrips,
-    ));
+    emit(
+      TripRecorderState(
+        status: service.isRecording
+            ? TripRecorderStatus.recording
+            : TripRecorderStatus.idle,
+        snapshot: service.currentSnapshot.phase == RecordingPhase.idle
+            ? null
+            : state.snapshot,
+        recoveredTrips: state.recoveredTrips,
+      ),
+    );
     if (pending && service.isRecording) add(const RecorderStopRequested());
   }
 
-  Future<void> _onRecoveryRequested(RecorderRecoveryRequested event, Emitter<TripRecorderState> emit) async {
+  Future<void> _onRecoveryRequested(
+    RecorderRecoveryRequested event,
+    Emitter<TripRecorderState> emit,
+  ) async {
     try {
       final recovered = await service.recoverInterrupted();
       if (recovered.isNotEmpty) {
-        emit(TripRecorderState(
-          status: state.status,
-          snapshot: state.snapshot,
-          completedTripId: state.completedTripId,
-          recoveredTrips: recovered,
-        ));
+        emit(
+          TripRecorderState(
+            status: state.status,
+            snapshot: state.snapshot,
+            completedTripId: state.completedTripId,
+            recoveredTrips: recovered,
+          ),
+        );
       }
     } catch (_) {
       // Recovery failure must never prevent app startup.

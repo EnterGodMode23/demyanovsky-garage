@@ -47,15 +47,27 @@ class _HomeScreenState extends State<HomeScreen> {
                         children: [
                           Text(
                             'DEMYANOVSKY GARAGE',
-                            style: Theme.of(context).textTheme.labelSmall?.copyWith(color: scheme.primary, letterSpacing: 1.6),
+                            style: Theme.of(context).textTheme.labelSmall
+                                ?.copyWith(
+                                  color: scheme.primary,
+                                  letterSpacing: 1.6,
+                                ),
                           ),
                           const SizedBox(height: 4),
-                          Text('Гараж', style: Theme.of(context).textTheme.headlineMedium),
+                          Text(
+                            'Гараж',
+                            style: Theme.of(context).textTheme.headlineMedium,
+                          ),
                         ],
                       ),
                     ),
                     BlocBuilder<SettingsCubit, SettingsState>(
-                      builder: (context, s) => s.demoMode ? const Padding(padding: EdgeInsets.only(right: 6), child: DemoBadge()) : const SizedBox.shrink(),
+                      builder: (context, s) => s.demoMode
+                          ? const Padding(
+                              padding: EdgeInsets.only(right: 6),
+                              child: DemoBadge(),
+                            )
+                          : const SizedBox.shrink(),
                     ),
                     IconButton.filledTonal(
                       tooltip: l10n.settingsTitle,
@@ -83,26 +95,39 @@ class _HomeScreenState extends State<HomeScreen> {
                 BlocBuilder<TripRecorderBloc, TripRecorderState>(
                   builder: (context, recorder) {
                     final children = <Widget>[];
-                    if (recorder.recoveredTrips.isNotEmpty && !_recoveredDismissed) {
-                      children.add(Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: _RecoveredBanner(
-                          trips: recorder.recoveredTrips,
-                          onDismiss: () => setState(() => _recoveredDismissed = true),
+                    if (recorder.recoveredTrips.isNotEmpty &&
+                        !_recoveredDismissed) {
+                      children.add(
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: _RecoveredBanner(
+                            trips: recorder.recoveredTrips,
+                            onDismiss: () =>
+                                setState(() => _recoveredDismissed = true),
+                          ),
                         ),
-                      ));
+                      );
                     }
                     if (recorder.isActive) {
-                      children.add(Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: _ActiveRecordingCard(state: recorder, onTap: () => context.push('/recorder')),
-                      ));
+                      children.add(
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: _ActiveRecordingCard(
+                            state: recorder,
+                            onTap: () => context.push('/recorder'),
+                          ),
+                        ),
+                      );
                     }
                     return Column(children: children);
                   },
                 ),
                 if (garage.error != null) ...[
-                  InfoBanner(message: garage.error!, color: scheme.error, icon: Icons.error_outline),
+                  InfoBanner(
+                    message: garage.error!,
+                    color: scheme.error,
+                    icon: Icons.error_outline,
+                  ),
                   const SizedBox(height: 12),
                 ],
                 if (vehicle == null)
@@ -130,7 +155,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           return ChoiceChip(
                             label: Text(v.name),
                             selected: selected,
-                            onSelected: (_) => context.read<GarageCubit>().selectVehicle(v.id),
+                            onSelected: (_) =>
+                                context.read<GarageCubit>().selectVehicle(v.id),
                           );
                         },
                       ),
@@ -210,8 +236,11 @@ class _RecoveredBanner extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  trips.length == 1 ? 'Восстановлена прерванная поездка' : 'Восстановлено прерванных поездок: ${trips.length}',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                  trips.length == 1
+                      ? 'Восстановлена прерванная поездка'
+                      : 'Восстановлено прерванных поездок: ${trips.length}',
+                  style: Theme.of(context).textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w700),
                 ),
               ),
             ],
@@ -220,7 +249,8 @@ class _RecoveredBanner extends StatelessWidget {
           Text(
             'Запись была прервана системой (поездка #${trip.id} от ${formatDateTime(trip.startedAtUtcMs)}). '
             'Сохранены только реально записанные данные; недостающие участки не восстановлены.',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, height: 1.35),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: scheme.onSurfaceVariant, height: 1.35),
           ),
           const SizedBox(height: 10),
           Row(
@@ -260,7 +290,10 @@ class _ActiveRecordingCard extends StatelessWidget {
           Container(
             width: 44,
             height: 44,
-            decoration: BoxDecoration(color: scheme.error.withValues(alpha: 0.16), shape: BoxShape.circle),
+            decoration: BoxDecoration(
+              color: scheme.error.withValues(alpha: 0.16),
+              shape: BoxShape.circle,
+            ),
             child: Icon(Icons.fiber_manual_record, color: scheme.error),
           ),
           const SizedBox(width: 12),
@@ -268,11 +301,16 @@ class _ActiveRecordingCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Идёт запись поездки', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                Text(
+                  'Идёт запись поездки',
+                  style: Theme.of(context).textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
                 const SizedBox(height: 2),
                 Text(
                   '${formatStopwatch(snap?.elapsedMs ?? 0)} · ${formatKmFromMeters(snap?.distanceM ?? 0, digits: 2)} км · ${snap?.demo == true ? 'ДЕМО' : 'реальные данные'}',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant),
                 ),
               ],
             ),
@@ -306,9 +344,16 @@ class _VehicleCard extends StatelessWidget {
                 width: 46,
                 height: 46,
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(colors: [scheme.primary.withValues(alpha: 0.28), scheme.secondary.withValues(alpha: 0.12)]),
+                  gradient: LinearGradient(
+                    colors: [
+                      scheme.primary.withValues(alpha: 0.28),
+                      scheme.secondary.withValues(alpha: 0.12),
+                    ],
+                  ),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: scheme.primary.withValues(alpha: 0.35)),
+                  border: Border.all(
+                    color: scheme.primary.withValues(alpha: 0.35),
+                  ),
                 ),
                 child: Icon(Icons.directions_car_filled, color: scheme.primary),
               ),
@@ -317,11 +362,15 @@ class _VehicleCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(vehicle.name, style: Theme.of(context).textTheme.titleLarge),
+                    Text(
+                      vehicle.name,
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
                     const SizedBox(height: 2),
                     Text(
                       '${vehicle.make} ${vehicle.model} · ${vehicle.year}',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: scheme.onSurfaceVariant),
                     ),
                   ],
                 ),
@@ -329,7 +378,11 @@ class _VehicleCard extends StatelessWidget {
               if (vehicle.vin != null)
                 Tooltip(
                   message: 'VIN сохранён локально',
-                  child: Icon(Icons.verified_user_outlined, size: 18, color: scheme.onSurfaceVariant),
+                  child: Icon(
+                    Icons.verified_user_outlined,
+                    size: 18,
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
             ],
           ),
@@ -337,18 +390,32 @@ class _VehicleCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: _VehicleStat(label: 'Пробег', value: formatOdometer(odometer?.odometerKm), icon: Icons.speed_outlined),
+                child: _VehicleStat(
+                  label: 'Пробег',
+                  value: formatOdometer(odometer?.odometerKm),
+                  icon: Icons.speed_outlined,
+                ),
               ),
-              Container(width: 1, height: 36, color: scheme.outlineVariant, margin: const EdgeInsets.symmetric(horizontal: 12)),
+              Container(
+                width: 1,
+                height: 36,
+                color: scheme.outlineVariant,
+                margin: const EdgeInsets.symmetric(horizontal: 12),
+              ),
               Expanded(
-                child: _VehicleStat(label: 'Двигатель', value: vehicle.engine, icon: Icons.settings_suggest_outlined),
+                child: _VehicleStat(
+                  label: 'Двигатель',
+                  value: vehicle.engine,
+                  icon: Icons.settings_suggest_outlined,
+                ),
               ),
             ],
           ),
           const SizedBox(height: 12),
           Text(
             '${vehicle.transmission} · ${vehicle.drivetrain}',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: scheme.onSurfaceVariant),
           ),
         ],
       ),
@@ -357,7 +424,11 @@ class _VehicleCard extends StatelessWidget {
 }
 
 class _VehicleStat extends StatelessWidget {
-  const _VehicleStat({required this.label, required this.value, required this.icon});
+  const _VehicleStat({
+    required this.label,
+    required this.value,
+    required this.icon,
+  });
 
   final String label;
   final String value;
@@ -374,9 +445,19 @@ class _VehicleStat extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
+              Text(
+                label,
+                style: Theme.of(context).textTheme.labelSmall
+                    ?.copyWith(color: scheme.onSurfaceVariant),
+              ),
               const SizedBox(height: 2),
-              Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+              Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleSmall
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
             ],
           ),
         ),
@@ -386,7 +467,13 @@ class _VehicleStat extends StatelessWidget {
 }
 
 class _ActionTile extends StatelessWidget {
-  const _ActionTile({required this.icon, required this.color, required this.title, required this.subtitle, required this.onTap});
+  const _ActionTile({
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
 
   final IconData icon;
   final Color color;
@@ -409,19 +496,38 @@ class _ActionTile extends StatelessWidget {
               Container(
                 width: 38,
                 height: 38,
-                decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(12),
+                ),
                 child: Icon(icon, color: color, size: 20),
               ),
               const Spacer(),
-              Icon(Icons.arrow_outward, size: 16, color: scheme.onSurfaceVariant),
+              Icon(
+                Icons.arrow_outward,
+                size: 16,
+                color: scheme.onSurfaceVariant,
+              ),
             ],
           ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleSmall
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
               const SizedBox(height: 2),
-              Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: scheme.onSurfaceVariant),
+              ),
             ],
           ),
         ],
@@ -451,7 +557,10 @@ class _LatestTrip extends StatelessWidget {
           children: [
             SectionHeader(
               title: 'Последняя поездка',
-              trailing: TextButton(onPressed: () => context.go('/trips'), child: const Text('Все поездки')),
+              trailing: TextButton(
+                onPressed: () => context.go('/trips'),
+                child: const Text('Все поездки'),
+              ),
             ),
             AppCard(
               onTap: () => context.push('/trip/${trip.id}'),
@@ -460,7 +569,10 @@ class _LatestTrip extends StatelessWidget {
                   Container(
                     width: 42,
                     height: 42,
-                    decoration: BoxDecoration(color: scheme.primary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+                    decoration: BoxDecoration(
+                      color: scheme.primary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                     child: Icon(Icons.route, color: scheme.primary, size: 20),
                   ),
                   const SizedBox(width: 12),
@@ -470,16 +582,25 @@ class _LatestTrip extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            Text(formatDateTimeShort(trip.startedAtUtcMs), style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                            Text(
+                              formatDateTimeShort(trip.startedAtUtcMs),
+                              style: Theme.of(context).textTheme.titleSmall
+                                  ?.copyWith(fontWeight: FontWeight.w700),
+                            ),
                             const SizedBox(width: 8),
                             _TripStatusChip(status: trip.status),
-                            if (trip.demo) const Padding(padding: EdgeInsets.only(left: 6), child: DemoBadge()),
+                            if (trip.demo)
+                              const Padding(
+                                padding: EdgeInsets.only(left: 6),
+                                child: DemoBadge(),
+                              ),
                           ],
                         ),
                         const SizedBox(height: 4),
                         Text(
                           '${formatKmFromMeters(trip.distanceM, digits: 2)} км · ${formatDurationMs((trip.endedAtUtcMs ?? trip.updatedAtUtcMs) - trip.startedAtUtcMs)} · макс. ${formatKmh(trip.maxGpsSpeedKmh)} км/ч',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: scheme.onSurfaceVariant),
                         ),
                       ],
                     ),

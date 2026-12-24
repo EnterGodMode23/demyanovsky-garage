@@ -51,8 +51,14 @@ class GarageState {
 
 class GarageCubit extends Cubit<GarageState> {
   GarageCubit(this.db) : super(const GarageState()) {
-    _vehiclesSub = db.watchVehicles().listen(_onVehicles, onError: (Object e) => _setError(e));
-    _settingsSub = db.watchSettings().listen(_onSettings, onError: (Object e) => _setError(e));
+    _vehiclesSub = db.watchVehicles().listen(
+      _onVehicles,
+      onError: (Object e) => _setError(e),
+    );
+    _settingsSub = db.watchSettings().listen(
+      _onSettings,
+      onError: (Object e) => _setError(e),
+    );
   }
 
   final AppDatabase db;
@@ -80,26 +86,32 @@ class GarageCubit extends Cubit<GarageState> {
   void _resolve() {
     Vehicle? desired;
     if (_vehicles.isNotEmpty) {
-      desired = _vehicles.where((v) => v.id == _selectedId).firstOrNull ?? _vehicles.first;
+      desired =
+          _vehicles.where((v) => v.id == _selectedId).firstOrNull ??
+          _vehicles.first;
     }
     if (desired == null) {
       _unbind();
       _odometer = null;
       _components = [];
-      emit(GarageState(loading: false, vehicles: _vehicles, error: state.error));
+      emit(
+        GarageState(loading: false, vehicles: _vehicles, error: state.error),
+      );
       return;
     }
     if (_boundId != desired.id) {
       _bind(desired.id);
     }
-    emit(GarageState(
-      loading: false,
-      vehicles: _vehicles,
-      vehicle: desired,
-      odometer: _odometer,
-      components: _components,
-      error: state.error,
-    ));
+    emit(
+      GarageState(
+        loading: false,
+        vehicles: _vehicles,
+        vehicle: desired,
+        odometer: _odometer,
+        components: _components,
+        error: state.error,
+      ),
+    );
   }
 
   void _bind(int vehicleId) {
@@ -128,51 +140,62 @@ class GarageCubit extends Cubit<GarageState> {
   }
 
   void _emitCurrent() {
-    final selected = _vehicles.where((v) => v.id == _selectedId).firstOrNull ?? _vehicles.firstOrNull;
-    final vehicle = _vehicles.where((v) => v.id == _boundId).firstOrNull ?? selected;
-    emit(GarageState(
-      loading: false,
-      vehicles: _vehicles,
-      vehicle: vehicle,
-      odometer: _odometer,
-      components: _components,
-      error: state.error,
-    ));
+    final selected =
+        _vehicles.where((v) => v.id == _selectedId).firstOrNull ??
+        _vehicles.firstOrNull;
+    final vehicle =
+        _vehicles.where((v) => v.id == _boundId).firstOrNull ?? selected;
+    emit(
+      GarageState(
+        loading: false,
+        vehicles: _vehicles,
+        vehicle: vehicle,
+        odometer: _odometer,
+        components: _components,
+        error: state.error,
+      ),
+    );
   }
 
   void _setError(Object error) {
     if (isClosed) return;
-    emit(GarageState(
-      loading: false,
-      vehicles: _vehicles,
-      vehicle: state.vehicle,
-      odometer: _odometer,
-      components: _components,
-      error: _describe(error),
-    ));
+    emit(
+      GarageState(
+        loading: false,
+        vehicles: _vehicles,
+        vehicle: state.vehicle,
+        odometer: _odometer,
+        components: _components,
+        error: _describe(error),
+      ),
+    );
   }
 
-  String _describe(Object error) => error is Exception ? error.toString() : 'Ошибка локальной базы данных';
+  String _describe(Object error) =>
+      error is Exception ? error.toString() : 'Ошибка локальной базы данных';
 
-  Future<void> selectVehicle(int id) => db.setSetting('selected_vehicle_id', '$id');
+  Future<void> selectVehicle(int id) =>
+      db.setSetting('selected_vehicle_id', '$id');
 
   Future<int?> saveVehicle(VehicleDraft draft, {int? id}) async {
     try {
       final now = DateTime.now().toUtc().millisecondsSinceEpoch;
       int vehicleId;
       if (id == null) {
-        vehicleId = await db.insertVehicle(VehiclesCompanion.insert(
-          name: draft.name.trim(),
-          make: draft.make.trim(),
-          model: draft.model.trim(),
-          year: draft.year,
-          vin: Value(_nullable(draft.vin)),
-          engine: draft.engine.trim(),
-          transmission: draft.transmission.trim(),
-          drivetrain: draft.drivetrain.trim(),
-          notes: Value(_nullable(draft.notes)),
-          createdAtUtcMs: now,
-        ));
+        vehicleId = await db.insertVehicle(
+          VehiclesCompanion.insert(
+            name: draft.name.trim(),
+            make: draft.make.trim(),
+            model: draft.model.trim(),
+            year: draft.year,
+            vin: Value(_nullable(draft.vin)),
+            engine: draft.engine.trim(),
+            transmission: draft.transmission.trim(),
+            drivetrain: draft.drivetrain.trim(),
+            notes: Value(_nullable(draft.notes)),
+            createdAtUtcMs: now,
+          ),
+        );
       } else {
         vehicleId = id;
         await db.updateVehicle(
@@ -205,13 +228,15 @@ class GarageCubit extends Cubit<GarageState> {
     String? note,
   }) async {
     try {
-      await db.insertOdometer(OdometerRecordsCompanion.insert(
-        vehicleId: vehicleId,
-        odometerKm: odometerKm,
-        recordedAtUtcMs: recordedAtUtcMs,
-        source: 'manual',
-        note: Value(_nullable(note)),
-      ));
+      await db.insertOdometer(
+        OdometerRecordsCompanion.insert(
+          vehicleId: vehicleId,
+          odometerKm: odometerKm,
+          recordedAtUtcMs: recordedAtUtcMs,
+          source: 'manual',
+          note: Value(_nullable(note)),
+        ),
+      );
       return true;
     } catch (e) {
       _setError(e);
@@ -230,17 +255,19 @@ class GarageCubit extends Cubit<GarageState> {
     String? note,
   }) async {
     try {
-      await db.insertComponent(VehicleComponentsCompanion.insert(
-        vehicleId: vehicleId,
-        kind: kind.trim(),
-        name: name.trim(),
-        details: Value(_nullable(details)),
-        installedAtUtcMs: Value(installedAtUtcMs),
-        installedOdometerKm: Value(installedOdometerKm),
-        costMinor: Value(costMinor),
-        note: Value(_nullable(note)),
-        createdAtUtcMs: DateTime.now().toUtc().millisecondsSinceEpoch,
-      ));
+      await db.insertComponent(
+        VehicleComponentsCompanion.insert(
+          vehicleId: vehicleId,
+          kind: kind.trim(),
+          name: name.trim(),
+          details: Value(_nullable(details)),
+          installedAtUtcMs: Value(installedAtUtcMs),
+          installedOdometerKm: Value(installedOdometerKm),
+          costMinor: Value(costMinor),
+          note: Value(_nullable(note)),
+          createdAtUtcMs: DateTime.now().toUtc().millisecondsSinceEpoch,
+        ),
+      );
       return true;
     } catch (e) {
       _setError(e);

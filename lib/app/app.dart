@@ -43,9 +43,17 @@ class _GarageAppState extends State<GarageApp> {
     _garage = GarageCubit(deps.db);
     _telemetry = TelemetryCubit(deps.clock);
     _diagnostics = DiagnosticsCubit(deps.db);
-    _obd = ObdConnectionBloc(db: deps.db, clock: deps.clock, onSessionChanged: _onSessionChanged);
+    _obd = ObdConnectionBloc(
+      db: deps.db,
+      clock: deps.clock,
+      onSessionChanged: _onSessionChanged,
+    );
     _recorder = TripRecorderBloc(deps.recording);
-    _parking = ParkingCubit(db: deps.db, location: deps.location, clock: deps.clock);
+    _parking = ParkingCubit(
+      db: deps.db,
+      location: deps.location,
+      clock: deps.clock,
+    );
     _router = buildRouter();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -94,7 +102,8 @@ class _GarageAppState extends State<GarageApp> {
         child: BlocBuilder<SettingsCubit, SettingsState>(
           builder: (context, settings) {
             return MaterialApp.router(
-              onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
+              onGenerateTitle: (context) =>
+                  AppLocalizations.of(context).appTitle,
               debugShowCheckedModeBanner: false,
               theme: buildGarageTheme(Brightness.light),
               darkTheme: buildGarageTheme(Brightness.dark),

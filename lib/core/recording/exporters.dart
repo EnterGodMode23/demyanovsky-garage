@@ -34,17 +34,20 @@ String buildGpx({required Trip trip, required List<LocationSample> samples}) {
         currentSegment = s.segment;
       }
       b.writeln('      <trkpt lat="${_coord(s.lat)}" lon="${_coord(s.lon)}">');
-      if (s.altitudeM != null)
+      if (s.altitudeM != null) {
         b.writeln('        <ele>${s.altitudeM!.toStringAsFixed(2)}</ele>');
+      }
       b.writeln(
         '        <time>${DateTime.fromMillisecondsSinceEpoch(s.tsUtcMs, isUtc: true).toIso8601String()}</time>',
       );
-      if (s.headingDeg != null)
+      if (s.headingDeg != null) {
         b.writeln(
           '        <course>${s.headingDeg!.toStringAsFixed(1)}</course>',
         );
-      if (s.speedMps != null)
+      }
+      if (s.speedMps != null) {
         b.writeln('        <speed>${s.speedMps!.toStringAsFixed(2)}</speed>');
+      }
       b.writeln(
         '        <extensions><accuracy>${s.accuracyM.toStringAsFixed(2)}</accuracy><segment>${s.segment}</segment></extensions>',
       );
@@ -129,8 +132,9 @@ String buildTelemetryCsv({
       q,
       s.demo,
     );
-    if (s.altitudeM != null)
+    if (s.altitudeM != null) {
       add(s.tsUtcMs, s.source, 'altitude', s.altitudeM, 'm', q, s.demo);
+    }
     if (s.speedMps != null) {
       add(
         s.tsUtcMs,
@@ -142,7 +146,7 @@ String buildTelemetryCsv({
         s.demo,
       );
     }
-    if (s.speedAccuracyMps != null)
+    if (s.speedAccuracyMps != null) {
       add(
         s.tsUtcMs,
         s.source,
@@ -152,8 +156,10 @@ String buildTelemetryCsv({
         q,
         s.demo,
       );
-    if (s.headingDeg != null)
+    }
+    if (s.headingDeg != null) {
       add(s.tsUtcMs, s.source, 'heading', s.headingDeg, 'deg', q, s.demo);
+    }
     add(
       s.tsUtcMs,
       s.source,

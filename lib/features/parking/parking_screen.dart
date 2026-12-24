@@ -18,19 +18,31 @@ import '../garage/garage_cubit.dart';
 import '../parking/parking_cubit.dart';
 import '../settings/settings_cubit.dart';
 
-Future<void> _pickParkingPhoto(BuildContext context, int parkingId, ImageSource source) async {
+Future<void> _pickParkingPhoto(
+  BuildContext context,
+  int parkingId,
+  ImageSource source,
+) async {
   final cubit = context.read<ParkingCubit>();
   final messenger = ScaffoldMessenger.of(context);
   try {
     final picker = ImagePicker();
-    final file = await picker.pickImage(source: source, maxWidth: 1600, imageQuality: 82);
+    final file = await picker.pickImage(
+      source: source,
+      maxWidth: 1600,
+      imageQuality: 82,
+    );
     if (file == null) return;
     final saved = await cubit.attachPhoto(parkingId, file.path);
     if (saved == null) {
-      messenger.showSnackBar(const SnackBar(content: Text('Не удалось прикрепить фото')));
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Не удалось прикрепить фото')),
+      );
     }
   } catch (e) {
-    messenger.showSnackBar(SnackBar(content: Text('Не удалось выбрать фото: $e')));
+    messenger.showSnackBar(
+      SnackBar(content: Text('Не удалось выбрать фото: $e')),
+    );
   }
 }
 
@@ -55,14 +67,20 @@ class ParkingScreen extends StatelessWidget {
           : BlocBuilder<ParkingCubit, ParkingState>(
               builder: (context, parking) {
                 final cubit = context.read<ParkingCubit>();
-                final busy = parking.status == ParkingCaptureStatus.loading || parking.distanceLoading;
+                final busy =
+                    parking.status == ParkingCaptureStatus.loading ||
+                    parking.distanceLoading;
                 return ListView(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
                   children: [
                     if (demo)
                       const Padding(
                         padding: EdgeInsets.only(bottom: 10),
-                        child: InfoBanner(color: Color(0xFFF2B24C), icon: Icons.science_outlined, message: 'Демо-режим: координата парковки синтетическая и помечается как ДЕМО.'),
+                        child: InfoBanner(
+                          color: Color(0xFFF2B24C),
+                          icon: Icons.science_outlined,
+                          message: 'Демо-режим: координата парковки синтетическая и помечается как ДЕМО.',
+                        ),
                       ),
                     AppCard(
                       padding: const EdgeInsets.all(18),
@@ -71,15 +89,29 @@ class ParkingScreen extends StatelessWidget {
                         children: [
                           Row(
                             children: [
-                              Icon(Icons.local_parking, color: scheme.secondary),
+                              Icon(
+                                Icons.local_parking,
+                                color: scheme.secondary,
+                              ),
                               const SizedBox(width: 8),
-                              Expanded(child: Text('Зафиксировать место парковки', style: Theme.of(context).textTheme.titleMedium)),
+                              Expanded(
+                                child: Text(
+                                  'Зафиксировать место парковки',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium,
+                                ),
+                              ),
                             ],
                           ),
                           const SizedBox(height: 6),
                           Text(
                             'Одно нажатие запрашивает текущую координату и сохраняет её вместе с точностью и временем. Постоянное отслеживание GPS не включается.',
-                            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, height: 1.4),
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                  height: 1.4,
+                                ),
                           ),
                           const SizedBox(height: 14),
                           SizedBox(
@@ -87,17 +119,33 @@ class ParkingScreen extends StatelessWidget {
                             child: FilledButton.icon(
                               onPressed: busy
                                   ? null
-                                  : () => cubit.captureCurrent(vehicleId: vehicle.id, demo: demo),
-                              icon: parking.status == ParkingCaptureStatus.loading
-                                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                                  : () => cubit.captureCurrent(
+                                      vehicleId: vehicle.id,
+                                      demo: demo,
+                                    ),
+                              icon:
+                                  parking.status == ParkingCaptureStatus.loading
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
                                   : const Icon(Icons.my_location),
-                              label: Text(parking.status == ParkingCaptureStatus.loading ? 'Определяем координаты…' : 'Я припарковался здесь'),
+                              label: Text(
+                                parking.status == ParkingCaptureStatus.loading
+                                    ? 'Определяем координаты…'
+                                    : 'Я припарковался здесь',
+                              ),
                             ),
                           ),
                         ],
                       ),
                     ),
-                    if (parking.status == ParkingCaptureStatus.needsLowAccuracyConfirm && parking.pendingFix != null) ...[
+                    if (parking.status ==
+                            ParkingCaptureStatus.needsLowAccuracyConfirm &&
+                        parking.pendingFix != null) ...[
                       const SizedBox(height: 12),
                       AppCard(
                         borderColor: scheme.error.withValues(alpha: 0.5),
@@ -106,28 +154,45 @@ class ParkingScreen extends StatelessWidget {
                           children: [
                             Row(
                               children: [
-                                Icon(Icons.warning_amber_rounded, color: scheme.error),
+                                Icon(
+                                  Icons.warning_amber_rounded,
+                                  color: scheme.error,
+                                ),
                                 const SizedBox(width: 8),
-                                Expanded(child: Text('Низкая точность координаты', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700))),
+                                Expanded(
+                                  child: Text(
+                                    'Низкая точность координаты',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleSmall
+                                        ?.copyWith(fontWeight: FontWeight.w700),
+                                  ),
+                                ),
                               ],
                             ),
                             const SizedBox(height: 8),
                             Text(
                               'Текущая точность GPS ${formatAccuracy(parking.pendingFix!.accuracyM)} (хуже ${ParkingCubit.lowAccuracyThresholdM.round()} м). '
                               'Точка может оказаться далеко от реального места. Всё равно сохранить?',
-                              style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.4),
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(height: 1.4),
                             ),
                             const SizedBox(height: 10),
                             Row(
                               children: [
                                 Expanded(
                                   child: FilledButton.tonal(
-                                    onPressed: () => cubit.confirmLowAccuracy(vehicleId: vehicle.id),
+                                    onPressed: () => cubit.confirmLowAccuracy(
+                                      vehicleId: vehicle.id,
+                                    ),
                                     child: const Text('Сохранить как есть'),
                                   ),
                                 ),
                                 const SizedBox(width: 8),
-                                OutlinedButton(onPressed: cubit.cancelLowAccuracy, child: const Text('Отмена')),
+                                OutlinedButton(
+                                  onPressed: cubit.cancelLowAccuracy,
+                                  child: const Text('Отмена'),
+                                ),
                               ],
                             ),
                           ],
@@ -139,10 +204,12 @@ class ParkingScreen extends StatelessWidget {
                       InfoBanner(
                         color: const Color(0xFF4ED6A0),
                         icon: Icons.check_circle_outline,
-                        message: 'Место парковки сохранено${parking.savedParkingId != null ? ' (№${parking.savedParkingId})' : ''}. Оно появилось в списке ниже.',
+                        message:
+                            'Место парковки сохранено${parking.savedParkingId != null ? ' (№${parking.savedParkingId})' : ''}. Оно появилось в списке ниже.',
                       ),
                     ],
-                    if (parking.status == ParkingCaptureStatus.error && parking.errorMessage != null) ...[
+                    if (parking.status == ParkingCaptureStatus.error &&
+                        parking.errorMessage != null) ...[
                       const SizedBox(height: 12),
                       InfoBanner(
                         color: scheme.error,
@@ -152,29 +219,46 @@ class ParkingScreen extends StatelessWidget {
                         onAction: deps.location.openAppSettings,
                       ),
                     ],
-                    if (parking.errorMessage != null && parking.status != ParkingCaptureStatus.error)
+                    if (parking.errorMessage != null &&
+                        parking.status != ParkingCaptureStatus.error)
                       Padding(
                         padding: const EdgeInsets.only(top: 10),
-                        child: InfoBanner(color: scheme.error, icon: Icons.error_outline, message: parking.errorMessage!),
+                        child: InfoBanner(
+                          color: scheme.error,
+                          icon: Icons.error_outline,
+                          message: parking.errorMessage!,
+                        ),
                       ),
                     const SectionHeader(title: 'Сохранённые парковки'),
                     StreamBuilder<List<ParkingLocation>>(
                       stream: deps.db.watchParking(vehicle.id),
                       builder: (context, snapshot) {
-                        final items = snapshot.data ?? const <ParkingLocation>[];
-                        if (snapshot.connectionState != ConnectionState.done && !snapshot.hasData) {
-                          return const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()));
+                        final items =
+                            snapshot.data ?? const <ParkingLocation>[];
+                        if (snapshot.connectionState != ConnectionState.done &&
+                            !snapshot.hasData) {
+                          return const Padding(
+                            padding: EdgeInsets.all(24),
+                            child: Center(child: CircularProgressIndicator()),
+                          );
                         }
                         if (items.isEmpty) {
                           return AppCard(
                             child: Row(
                               children: [
-                                Icon(Icons.location_off_outlined, color: scheme.onSurfaceVariant),
+                                Icon(
+                                  Icons.location_off_outlined,
+                                  color: scheme.onSurfaceVariant,
+                                ),
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Text(
                                     'Пока нет сохранённых мест парковки. Нажмите «Я припарковался здесь», когда остановитесь.',
-                                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, height: 1.35),
+                                    style: Theme.of(context).textTheme.bodySmall
+                                        ?.copyWith(
+                                          color: scheme.onSurfaceVariant,
+                                          height: 1.35,
+                                        ),
                                   ),
                                 ),
                               ],
@@ -191,7 +275,10 @@ class ParkingScreen extends StatelessWidget {
                                   onTap: () => showModalBottomSheet<void>(
                                     context: context,
                                     isScrollControlled: true,
-                                    builder: (_) => _ParkingDetailSheet(parking: p, demo: demo),
+                                    builder: (_) => _ParkingDetailSheet(
+                                      parking: p,
+                                      demo: demo,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -255,13 +342,21 @@ class _ParkingCard extends StatelessWidget {
               if (path != null && File(path).existsSync()) {
                 return ClipRRect(
                   borderRadius: BorderRadius.circular(12),
-                  child: Image.file(File(path), width: 56, height: 56, fit: BoxFit.cover),
+                  child: Image.file(
+                    File(path),
+                    width: 56,
+                    height: 56,
+                    fit: BoxFit.cover,
+                  ),
                 );
               }
               return Container(
                 width: 56,
                 height: 56,
-                decoration: BoxDecoration(color: scheme.secondary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(
+                  color: scheme.secondary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
                 child: Icon(Icons.local_parking, color: scheme.secondary),
               );
             },
@@ -273,18 +368,29 @@ class _ParkingCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Expanded(child: Text(formatDateTime(parking.capturedAtUtcMs), style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700))),
+                    Expanded(
+                      child: Text(
+                        formatDateTime(parking.capturedAtUtcMs),
+                        style: Theme.of(context).textTheme.titleSmall
+                            ?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                    ),
                     if (parking.demo) const DemoBadge(),
                   ],
                 ),
                 const SizedBox(height: 3),
-                Text(formatCoordinates(parking.lat, parking.lon), style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+                Text(
+                  formatCoordinates(parking.lat, parking.lon),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant),
+                ),
                 const SizedBox(height: 2),
                 Text(
                   'Точность ${formatAccuracy(parking.accuracyM)}${parking.note != null ? ' · ${parking.note}' : ''}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant),
                 ),
               ],
             ),
@@ -324,16 +430,30 @@ class _ParkingDetailSheetState extends State<_ParkingDetailSheet> {
 
   Future<void> _saveNote() async {
     setState(() => _savingNote = true);
-    final ok = await context.read<ParkingCubit>().updateNote(widget.parking.id, _note.text);
+    final ok = await context.read<ParkingCubit>().updateNote(
+      widget.parking.id,
+      _note.text,
+    );
     if (!mounted) return;
     setState(() => _savingNote = false);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ok ? 'Заметка сохранена' : 'Не удалось сохранить заметку')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok ? 'Заметка сохранена' : 'Не удалось сохранить заметку',
+        ),
+      ),
+    );
   }
 
   Future<void> _copy() async {
-    await Clipboard.setData(ClipboardData(text: formatCoordinates(widget.parking.lat, widget.parking.lon)));
+    await Clipboard.setData(
+      ClipboardData(
+        text: formatCoordinates(widget.parking.lat, widget.parking.lon),
+      ),
+    );
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Координаты скопированы')));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Координаты скопированы')));
   }
 
   Future<void> _openMaps() async {
@@ -341,25 +461,40 @@ class _ParkingDetailSheetState extends State<_ParkingDetailSheet> {
     final uri = Uri.parse('geo:${p.lat},${p.lon}?q=${p.lat},${p.lon}(Parking)');
     final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!ok && mounted) {
-      await launchUrl(Uri.parse('https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=18/${p.lat}/${p.lon}'), mode: LaunchMode.externalApplication);
+      await launchUrl(
+        Uri.parse(
+          'https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=18/${p.lat}/${p.lon}',
+        ),
+        mode: LaunchMode.externalApplication,
+      );
     }
   }
 
   Future<void> _share() async {
     final p = widget.parking;
-    final text = 'Парковка${p.note != null && p.note!.isNotEmpty ? ' (${p.note})' : ''}\n'
+    final text =
+        'Парковка${p.note != null && p.note!.isNotEmpty ? ' (${p.note})' : ''}\n'
         '${formatCoordinates(p.lat, p.lon)}\n'
         'Точность ${formatAccuracy(p.accuracyM)} · ${formatDateTime(p.capturedAtUtcMs)}${p.demo ? ' · ДЕМО' : ''}\n'
         'https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=18/${p.lat}/${p.lon}';
     try {
-      await context.read<ExportService>().shareText(text, subject: 'Место парковки');
+      await context.read<ExportService>().shareText(
+        text,
+        subject: 'Место парковки',
+      );
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Не удалось поделиться: $e')));
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Не удалось поделиться: $e')));
+      }
     }
   }
 
   Future<void> _measure() async {
-    await context.read<ParkingCubit>().measureDistanceTo(parking: widget.parking, demo: widget.demo);
+    await context.read<ParkingCubit>().measureDistanceTo(
+      parking: widget.parking,
+      demo: widget.demo,
+    );
   }
 
   @override
@@ -369,7 +504,9 @@ class _ParkingDetailSheetState extends State<_ParkingDetailSheet> {
     final p = widget.parking;
     return SafeArea(
       child: Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+        ),
         child: DraggableScrollableSheet(
           expand: false,
           initialChildSize: 0.82,
@@ -382,12 +519,21 @@ class _ParkingDetailSheetState extends State<_ParkingDetailSheet> {
               children: [
                 Row(
                   children: [
-                    Expanded(child: Text('Место парковки', style: Theme.of(context).textTheme.titleLarge)),
+                    Expanded(
+                      child: Text(
+                        'Место парковки',
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                    ),
                     if (p.demo) const DemoBadge(),
                   ],
                 ),
                 const SizedBox(height: 4),
-                Text('${formatDateTime(p.capturedAtUtcMs)} · точность ${formatAccuracy(p.accuracyM)} · источник ${p.source == 'demo_gps' ? 'ДЕМО' : 'GPS'}', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+                Text(
+                  '${formatDateTime(p.capturedAtUtcMs)} · точность ${formatAccuracy(p.accuracyM)} · источник ${p.source == 'demo_gps' ? 'ДЕМО' : 'GPS'}',
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant),
+                ),
                 const SizedBox(height: 14),
                 _ParkingMap(parking: p),
                 const SizedBox(height: 14),
@@ -395,9 +541,21 @@ class _ParkingDetailSheetState extends State<_ParkingDetailSheet> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    OutlinedButton.icon(onPressed: _copy, icon: const Icon(Icons.copy, size: 17), label: const Text('Копировать')),
-                    OutlinedButton.icon(onPressed: _openMaps, icon: const Icon(Icons.map_outlined, size: 17), label: const Text('В картах')),
-                    OutlinedButton.icon(onPressed: _share, icon: const Icon(Icons.share_outlined, size: 17), label: const Text('Поделиться')),
+                    OutlinedButton.icon(
+                      onPressed: _copy,
+                      icon: const Icon(Icons.copy, size: 17),
+                      label: const Text('Копировать'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _openMaps,
+                      icon: const Icon(Icons.map_outlined, size: 17),
+                      label: const Text('В картах'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _share,
+                      icon: const Icon(Icons.share_outlined, size: 17),
+                      label: const Text('Поделиться'),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 12),
@@ -408,36 +566,68 @@ class _ParkingDetailSheetState extends State<_ParkingDetailSheet> {
                     children: [
                       Row(
                         children: [
-                          Icon(Icons.straighten, size: 18, color: scheme.primary),
+                          Icon(
+                            Icons.straighten,
+                            size: 18,
+                            color: scheme.primary,
+                          ),
                           const SizedBox(width: 8),
-                          Expanded(child: Text('Расстояние до меня', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700))),
+                          Expanded(
+                            child: Text(
+                              'Расстояние до меня',
+                              style: Theme.of(context).textTheme.titleSmall
+                                  ?.copyWith(fontWeight: FontWeight.w700),
+                            ),
+                          ),
                           TextButton(
-                            onPressed: context.watch<ParkingCubit>().state.distanceLoading ? null : _measure,
-                            child: Text(context.watch<ParkingCubit>().state.distanceM != null ? 'Обновить' : 'Измерить'),
+                            onPressed:
+                                context
+                                    .watch<ParkingCubit>()
+                                    .state
+                                    .distanceLoading
+                                ? null
+                                : _measure,
+                            child: Text(
+                              context.watch<ParkingCubit>().state.distanceM !=
+                                      null
+                                  ? 'Обновить'
+                                  : 'Измерить',
+                            ),
                           ),
                         ],
                       ),
-                      Builder(builder: (context) {
-                        final s = context.watch<ParkingCubit>().state;
-                        if (s.distanceLoading) {
-                          return const Padding(padding: EdgeInsets.symmetric(vertical: 4), child: LinearProgressIndicator());
-                        }
-                        if (s.distanceError != null) {
-                          return Text(s.distanceError!, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.error));
-                        }
-                        if (s.distanceM == null) {
+                      Builder(
+                        builder: (context) {
+                          final s = context.watch<ParkingCubit>().state;
+                          if (s.distanceLoading) {
+                            return const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 4),
+                              child: LinearProgressIndicator(),
+                            );
+                          }
+                          if (s.distanceError != null) {
+                            return Text(
+                              s.distanceError!,
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: scheme.error),
+                            );
+                          }
+                          if (s.distanceM == null) {
+                            return Text(
+                              'Разовое измерение по текущей координате. Постоянное отслеживание GPS не включается.',
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: scheme.onSurfaceVariant),
+                            );
+                          }
                           return Text(
-                            'Разовое измерение по текущей координате. Постоянное отслеживание GPS не включается.',
-                            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                            s.distanceM! < 1000
+                                ? '≈ ${s.distanceM!.round()} м (точность текущего фикса ±${(s.distanceAccuracyM ?? 0).toStringAsFixed(0)} м)'
+                                : '≈ ${formatKmFromMeters(s.distanceM!, digits: 2)} км (точность текущего фикса ±${(s.distanceAccuracyM ?? 0).toStringAsFixed(0)} м)',
+                            style: Theme.of(context).textTheme.titleSmall
+                                ?.copyWith(fontWeight: FontWeight.w700),
                           );
-                        }
-                        return Text(
-                          s.distanceM! < 1000
-                              ? '≈ ${s.distanceM!.round()} м (точность текущего фикса ±${(s.distanceAccuracyM ?? 0).toStringAsFixed(0)} м)'
-                              : '≈ ${formatKmFromMeters(s.distanceM!, digits: 2)} км (точность текущего фикса ±${(s.distanceAccuracyM ?? 0).toStringAsFixed(0)} м)',
-                          style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                        );
-                      }),
+                        },
+                      ),
                     ],
                   ),
                 ),
@@ -445,7 +635,9 @@ class _ParkingDetailSheetState extends State<_ParkingDetailSheet> {
                 TextField(
                   controller: _note,
                   maxLines: 3,
-                  decoration: const InputDecoration(hintText: 'Например: уровень 2, сектор Б, у колонны'),
+                  decoration: const InputDecoration(
+                    hintText: 'Например: уровень 2, сектор Б, у колонны',
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Align(
@@ -470,13 +662,25 @@ class _ParkingDetailSheetState extends State<_ParkingDetailSheet> {
                             padding: const EdgeInsets.only(bottom: 10),
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(16),
-                              child: Image.file(File(path), height: 180, width: double.infinity, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink()),
+                              child: Image.file(
+                                File(path),
+                                height: 180,
+                                width: double.infinity,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) =>
+                                    const SizedBox.shrink(),
+                              ),
                             ),
                           ),
                         OutlinedButton.icon(
                           onPressed: () => _pickPhotoFor(context, p.id),
-                          icon: const Icon(Icons.add_a_photo_outlined, size: 18),
-                          label: Text(exists ? 'Заменить фото' : 'Добавить фото'),
+                          icon: const Icon(
+                            Icons.add_a_photo_outlined,
+                            size: 18,
+                          ),
+                          label: Text(
+                            exists ? 'Заменить фото' : 'Добавить фото',
+                          ),
                         ),
                       ],
                     );
@@ -509,7 +713,9 @@ class _ParkingMap extends StatelessWidget {
             initialCenter: point,
             initialZoom: 16,
             backgroundColor: scheme.surfaceContainerHigh,
-            interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
+            interactionOptions: const InteractionOptions(
+              flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+            ),
           ),
           children: [
             TileLayer(
@@ -523,8 +729,16 @@ class _ParkingMap extends StatelessWidget {
                   width: 40,
                   height: 40,
                   child: Container(
-                    decoration: BoxDecoration(color: scheme.secondary, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
-                    child: const Icon(Icons.local_parking, color: Colors.white, size: 22),
+                    decoration: BoxDecoration(
+                      color: scheme.secondary,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 2),
+                    ),
+                    child: const Icon(
+                      Icons.local_parking,
+                      color: Colors.white,
+                      size: 22,
+                    ),
                   ),
                 ),
               ],
@@ -534,7 +748,10 @@ class _ParkingMap extends StatelessWidget {
               backgroundColor: scheme.surface.withValues(alpha: 0.8),
               foregroundColor: scheme.onSurfaceVariant,
               onTap: () {
-                launchUrl(Uri.parse('https://www.openstreetmap.org/copyright'), mode: LaunchMode.externalApplication);
+                launchUrl(
+                  Uri.parse('https://www.openstreetmap.org/copyright'),
+                  mode: LaunchMode.externalApplication,
+                );
               },
             ),
           ],

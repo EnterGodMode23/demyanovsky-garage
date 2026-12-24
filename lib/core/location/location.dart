@@ -361,8 +361,9 @@ class GpsTrackFilter {
       return _reject(GpsRejectReason.lowAccuracy);
     }
     final age = nowUtcMs - fix.tsUtcMs;
-    if (age > maxAgeMs || age < -maxFutureSkewMs)
+    if (age > maxAgeMs || age < -maxFutureSkewMs) {
       return _reject(GpsRejectReason.stale);
+    }
 
     final prev = _lastAccepted;
     if (prev == null) {

@@ -1,4 +1,4 @@
-﻿import 'package:intl/intl.dart';
+import 'package:intl/intl.dart';
 
 /// Formatting helpers shared by all screens. All stored times are UTC ms and
 /// displayed in the device's local timezone.
@@ -30,16 +30,20 @@ String formatStopwatch(int ms) {
 }
 
 String formatDateTime(int utcMs) =>
-    DateFormat('dd.MM.yyyy · HH:mm').format(DateTime.fromMillisecondsSinceEpoch(utcMs).toLocal());
+    DateFormat('dd.MM.yyyy · HH:mm')
+        .format(DateTime.fromMillisecondsSinceEpoch(utcMs).toLocal());
 
 String formatDate(int utcMs) =>
-    DateFormat('dd.MM.yyyy').format(DateTime.fromMillisecondsSinceEpoch(utcMs).toLocal());
+    DateFormat('dd.MM.yyyy')
+        .format(DateTime.fromMillisecondsSinceEpoch(utcMs).toLocal());
 
 String formatTime(int utcMs) =>
-    DateFormat('HH:mm').format(DateTime.fromMillisecondsSinceEpoch(utcMs).toLocal());
+    DateFormat('HH:mm')
+        .format(DateTime.fromMillisecondsSinceEpoch(utcMs).toLocal());
 
 String formatDateTimeShort(int utcMs) =>
-    DateFormat('dd.MM HH:mm').format(DateTime.fromMillisecondsSinceEpoch(utcMs).toLocal());
+    DateFormat('dd.MM HH:mm')
+        .format(DateTime.fromMillisecondsSinceEpoch(utcMs).toLocal());
 
 String formatG(double? g, {int digits = 2}) =>
     g == null || !g.isFinite ? '—' : '${g.toStringAsFixed(digits)} g';
@@ -63,4 +67,5 @@ String formatCostMinor(int? minor) {
   return '${NumberFormat('#,##0.##').format(major)} ₽';
 }
 
-String formatOdometer(int? km) => km == null ? '—' : '${NumberFormat('#,##0').format(km)} км';
+String formatOdometer(int? km) =>
+    km == null ? '—' : '${NumberFormat('#,##0').format(km)} км';

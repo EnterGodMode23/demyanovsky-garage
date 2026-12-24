@@ -8,7 +8,6 @@ import 'package:sqlite3/sqlite3.dart';
 
 part 'app_database.g.dart';
 
-@TableIndex(name: 'idx_trips_vehicle', columns: {#vehicleId, #startedAtUtcMs})
 class Vehicles extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get name => text()();
@@ -67,7 +66,7 @@ class ConnectionSessions extends Table {
   BoolColumn get demo => boolean().withDefault(const Constant(false))();
 }
 
-@TableIndex(name: 'idx_trip_started', columns: {#vehicleId, #startedAtUtcMs})
+@TableIndex(name: 'idx_trips_vehicle', columns: {#vehicleId, #startedAtUtcMs})
 class Trips extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get vehicleId => integer().references(Vehicles, #id)();
@@ -602,29 +601,41 @@ class AppDatabase extends _$AppDatabase {
 
   Future<AdapterProfile?> findAdapter(int vehicleId, String address) =>
       (select(adapterProfiles)
-            ..where((t) => t.vehicleId.equals(vehicleId) & t.address.equals(address))
+            ..where(
+              (t) => t.vehicleId.equals(vehicleId) & t.address.equals(address),
+            )
             ..limit(1))
           .getSingleOrNull();
 
   Future<void> updateAdapterName(int id, String name) =>
-      (update(adapterProfiles)..where((t) => t.id.equals(id))).write(AdapterProfilesCompanion(name: Value(name)));
+      (update(adapterProfiles)..where((t) => t.id.equals(id))).write(
+        AdapterProfilesCompanion(name: Value(name)),
+      );
 
   Future<void> updateParkingNote(int id, String? note) =>
-      (update(parkingLocations)..where((t) => t.id.equals(id))).write(ParkingLocationsCompanion(note: Value(note)));
+      (update(parkingLocations)..where((t) => t.id.equals(id))).write(
+        ParkingLocationsCompanion(note: Value(note)),
+      );
 
   Future<void> wipeUserDataKeepingSeedFlag() async {
     await wipeUserData();
     await setSetting('profile_seeded', '1');
   }
 
-  Future<void> setParkingPhoto(int parkingId, String filePath, {String? mimeType}) async {
-    await insertAttachment(AttachmentsCompanion.insert(
-      ownerType: 'parking',
-      ownerId: parkingId,
-      kind: 'photo',
-      filePath: filePath,
-      mimeType: Value(mimeType),
-      createdAtUtcMs: DateTime.now().toUtc().millisecondsSinceEpoch,
-    ));
+  Future<void> setParkingPhoto(
+    int parkingId,
+    String filePath, {
+    String? mimeType,
+  }) async {
+    await insertAttachment(
+      AttachmentsCompanion.insert(
+        ownerType: 'parking',
+        ownerId: parkingId,
+        kind: 'photo',
+        filePath: filePath,
+        mimeType: Value(mimeType),
+        createdAtUtcMs: DateTime.now().toUtc().millisecondsSinceEpoch,
+      ),
+    );
   }
 }

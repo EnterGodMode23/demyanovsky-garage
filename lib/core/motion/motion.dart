@@ -217,8 +217,9 @@ class ProcessedMotion {
 
   /// Linear acceleration projected into car axes, m/s², order L, R, U.
   List<double>? get carLinearMps2 {
-    if (longitudinalG == null || lateralG == null || verticalG == null)
+    if (longitudinalG == null || lateralG == null || verticalG == null) {
       return null;
+    }
     return [
       longitudinalG! * standardGravity,
       lateralG! * standardGravity,
@@ -392,8 +393,9 @@ MotionPeaks summarizeMotionFrames(
           linear[0] * linear[0] + linear[1] * linear[1] + linear[2] * linear[2],
         ) /
         standardGravity;
-    if (magnitude.isFinite)
+    if (magnitude.isFinite) {
       maxMag = maxMag == null ? magnitude : math.max(maxMag, magnitude);
+    }
     if (calibrated) {
       // Stored calibrated linear slots are already L/R/U.
       final long = linear[0] / standardGravity;
@@ -477,12 +479,15 @@ class MotionAnalyzer {
           );
         }
 
-        if (long >= longitudinalThresholdG)
+        if (long >= longitudinalThresholdG) {
           maybe(MotionEventKind.acceleration, long, longitudinalThresholdG);
-        if (long <= -longitudinalThresholdG)
+        }
+        if (long <= -longitudinalThresholdG) {
           maybe(MotionEventKind.braking, long, longitudinalThresholdG);
-        if (lat.abs() >= lateralThresholdG)
+        }
+        if (lat.abs() >= lateralThresholdG) {
           maybe(MotionEventKind.cornering, lat, lateralThresholdG);
+        }
       }
     }
     events.sort((a, b) => a.tsUtcMs.compareTo(b.tsUtcMs));
