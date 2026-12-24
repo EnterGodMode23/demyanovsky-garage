@@ -77,10 +77,16 @@ class DiagnosticSnapshot {
     'tsUtcMs': tsUtcMs,
     'monitor': monitor?.toJson(),
     'monitorError': monitorError,
-    'stored': {'codes': storedResult.codes, 'error': storedResult.error},
-    'pending': {'codes': pendingResult.codes, 'error': pendingResult.error},
+    'stored': {
+      'codes': storedResult.codes.map((d) => d.code).toList(),
+      'error': storedResult.error,
+    },
+    'pending': {
+      'codes': pendingResult.codes.map((d) => d.code).toList(),
+      'error': pendingResult.error,
+    },
     'permanent': {
-      'codes': permanentResult.codes,
+      'codes': permanentResult.codes.map((d) => d.code).toList(),
       'error': permanentResult.error,
     },
     if (includeVin) 'vin': vin,
@@ -193,7 +199,10 @@ class ObdSession {
         _ecuConnected = true;
         _metrics = [
           for (final p in PidRegistry.metrics)
-            if (init.supportedPids.contains(int.parse(p.pid, radix: 16))) p,
+            if (init.supportedPids.contains(
+              int.parse(p.pid.substring(2), radix: 16),
+            ))
+              p,
         ];
         final elapsed = clock.nowUtcMs() - connectStarted;
         log.add(
@@ -541,8 +550,7 @@ class ObdSession {
     );
   }
 
-  /// Basic mode 02 frame 0 attempt: only a few whitelisted readings. Some
-  /// KWP ECUs report NO DATA for mode 02; that simply leaves freezeFrame null.
+  /// Freeze frame (mode 02) is not implemented in the MVP.
   Future<Map<String, dynamic>?> _tryFreezeFrame(Elm327Client client) async {
     // Freeze-frame requests are intentionally not added to the production
     // whitelist until verified against the car; mode 03/07/0A + 0101 are the
@@ -585,10 +593,11 @@ class ObdSession {
       );
       result['adapterVoltageRaw'] = rv;
       final m = RegExp(r'(\d+[.,]\d+)').firstMatch(rv);
-      if (m != null)
+      if (m != null) {
         result['adapterVoltage'] = double.tryParse(
           m.group(1)!.replaceAll(',', '.'),
         );
+      }
     } catch (_) {}
     return result;
   }

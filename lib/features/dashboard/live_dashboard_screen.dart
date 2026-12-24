@@ -65,7 +65,8 @@ class _LiveDashboardScreenState extends State<LiveDashboardScreen> {
         _btEnabled = true;
         _devices = devices;
         _loadingDevices = false;
-        if (_selectedAddress == null || !devices.any((d) => d.address == _selectedAddress)) {
+        if (_selectedAddress == null ||
+            !devices.any((d) => d.address == _selectedAddress)) {
           _selectedAddress = devices.isEmpty ? null : devices.first.address;
         }
       });
@@ -78,7 +79,8 @@ class _LiveDashboardScreenState extends State<LiveDashboardScreen> {
         _deviceError = switch (e.code) {
           'bluetooth_off' => 'bluetooth_off',
           'permission_denied' || 'BLUETOOTH_CONNECT_DENIED' => 'Нет разрешения на Bluetooth. Разрешите «Устройства поблизости» в настройках приложения.',
-          _ => 'Не удалось получить список устройств: ${e.message.isEmpty ? e.code : e.message}',
+          _ =>
+            'Не удалось получить список устройств: ${e.message.isEmpty ? e.code : e.message}',
         };
       });
     } catch (e) {
@@ -132,16 +134,22 @@ class _LiveDashboardScreenState extends State<LiveDashboardScreen> {
                 onSelect: (addr) => setState(() => _selectedAddress = addr),
                 onReload: () => _loadDevices(demo),
                 onConnect: () {
-                  final device = _devices.where((d) => d.address == _selectedAddress).firstOrNull;
+                  final device = _devices
+                      .where((d) => d.address == _selectedAddress)
+                      .firstOrNull;
                   if (device == null || vehicle == null) return;
-                  context.read<ObdConnectionBloc>().add(ConnectRequested(
-                        vehicleId: vehicle.id,
-                        address: device.address,
-                        deviceName: device.name,
-                        demo: demo,
-                      ));
+                  context.read<ObdConnectionBloc>().add(
+                    ConnectRequested(
+                      vehicleId: vehicle.id,
+                      address: device.address,
+                      deviceName: device.name,
+                      demo: demo,
+                    ),
+                  );
                 },
-                onDisconnect: () => context.read<ObdConnectionBloc>().add(const DisconnectRequested()),
+                onDisconnect: () => context.read<ObdConnectionBloc>().add(
+                  const DisconnectRequested(),
+                ),
               ),
               const SectionHeader(title: 'Телеметрия'),
               BlocBuilder<TelemetryCubit, TelemetryState>(
@@ -155,7 +163,10 @@ class _LiveDashboardScreenState extends State<LiveDashboardScreen> {
                     );
                   }
                   if (!telemetry.attached) {
-                    return const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()));
+                    return const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Center(child: CircularProgressIndicator()),
+                    );
                   }
                   if (!telemetry.hasAnyValue) {
                     return const InfoBanner(
@@ -207,17 +218,34 @@ class _ConnectionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final (label, color) = switch (state.status) {
-      ObdConnectionStatus.disconnected => ('Не подключён', scheme.onSurfaceVariant),
-      ObdConnectionStatus.connecting => ('Подключение к адаптеру…', const Color(0xFFF2B24C)),
-      ObdConnectionStatus.adapterConnected => ('Адаптер отвечает, инициализация…', const Color(0xFFF2B24C)),
-      ObdConnectionStatus.initializing => ('Определение протокола и PID…', const Color(0xFFF2B24C)),
+      ObdConnectionStatus.disconnected => (
+        'Не подключён',
+        scheme.onSurfaceVariant,
+      ),
+      ObdConnectionStatus.connecting => (
+        'Подключение к адаптеру…',
+        const Color(0xFFF2B24C),
+      ),
+      ObdConnectionStatus.adapterConnected => (
+        'Адаптер отвечает, инициализация…',
+        const Color(0xFFF2B24C),
+      ),
+      ObdConnectionStatus.initializing => (
+        'Определение протокола и PID…',
+        const Color(0xFFF2B24C),
+      ),
       ObdConnectionStatus.connected => ('Подключён', const Color(0xFF4ED6A0)),
-      ObdConnectionStatus.reconnecting => ('Переподключение…', const Color(0xFFF2B24C)),
+      ObdConnectionStatus.reconnecting => (
+        'Переподключение…',
+        const Color(0xFFF2B24C),
+      ),
       ObdConnectionStatus.error => ('Ошибка подключения', scheme.error),
     };
     return AppCard(
       padding: const EdgeInsets.all(18),
-      borderColor: state.isConnected ? const Color(0xFF4ED6A0).withValues(alpha: 0.4) : null,
+      borderColor: state.isConnected
+          ? const Color(0xFF4ED6A0).withValues(alpha: 0.4)
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -226,21 +254,35 @@ class _ConnectionCard extends StatelessWidget {
               Container(
                 width: 40,
                 height: 40,
-                decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(12)),
-                child: Icon(state.isConnected ? Icons.cable : Icons.bluetooth_searching, color: color, size: 21),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  state.isConnected ? Icons.cable : Icons.bluetooth_searching,
+                  color: color,
+                  size: 21,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('OBD-II адаптер', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                    Text(
+                      'OBD-II адаптер',
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
                     const SizedBox(height: 2),
                     Text(
-                      state.adapterName != null ? '${state.adapterName}${state.address != null ? ' · ${state.address}' : ''}' : 'Classic SPP / ELM327',
+                      state.adapterName != null
+                          ? '${state.adapterName}${state.address != null ? ' · ${state.address}' : ''}'
+                          : 'Classic SPP / ELM327',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: scheme.onSurfaceVariant),
                     ),
                   ],
                 ),
@@ -251,10 +293,20 @@ class _ConnectionCard extends StatelessWidget {
           const SizedBox(height: 12),
           Row(
             children: [
-              StatusPill(label: label, color: color, dense: true, icon: state.isConnected ? Icons.check_circle_outline : null),
+              StatusPill(
+                label: label,
+                color: color,
+                dense: true,
+                icon: state.isConnected ? Icons.check_circle_outline : null,
+              ),
               const Spacer(),
-              if (state.isConnected && state.status == ObdConnectionStatus.connected)
-                TextButton.icon(onPressed: onDisconnect, icon: const Icon(Icons.link_off, size: 17), label: const Text('Отключить')),
+              if (state.isConnected &&
+                  state.status == ObdConnectionStatus.connected)
+                TextButton.icon(
+                  onPressed: onDisconnect,
+                  icon: const Icon(Icons.link_off, size: 17),
+                  label: const Text('Отключить'),
+                ),
             ],
           ),
           if (state.errorMessage != null) ...[
@@ -262,19 +314,34 @@ class _ConnectionCard extends StatelessWidget {
             InfoBanner(
               color: scheme.error,
               icon: Icons.error_outline,
-              message: '${state.errorMessage}${state.errorCode != null ? ' ($state.errorCode)' : ''}',
+              message:
+                  '${state.errorMessage}${state.errorCode != null ? ' ($state.errorCode)' : ''}',
             ),
           ],
           if (state.isConnected) ...[
             const SizedBox(height: 12),
-            _InfoRow(label: 'Версия адаптера', value: state.adapterVersion ?? '—'),
-            _InfoRow(label: 'Протокол', value: '${state.protocolDescription ?? '—'}${state.protocolCodeRaw != null ? ' · ${state.protocolCodeRaw}' : ''}'),
-            _InfoRow(label: 'Поддерживаемые PID', value: '${state.supportedPids.length}'),
-            _InfoRow(label: 'KWP2000 fallback (ATSP5)', value: state.kwpFallbackUsed ? 'использован' : 'не потребовался'),
+            _InfoRow(
+              label: 'Версия адаптера',
+              value: state.adapterVersion ?? '—',
+            ),
+            _InfoRow(
+              label: 'Протокол',
+              value:
+                  '${state.protocolDescription ?? '—'}${state.protocolCodeRaw != null ? ' · ${state.protocolCodeRaw}' : ''}',
+            ),
+            _InfoRow(
+              label: 'Поддерживаемые PID',
+              value: '${state.supportedPids.length}',
+            ),
+            _InfoRow(
+              label: 'KWP2000 fallback (ATSP5)',
+              value: state.kwpFallbackUsed ? 'использован' : 'не потребовался',
+            ),
             const SizedBox(height: 6),
             Text(
               'Пишутся только разрешённые PID (режим 01) и диагностические запросы 0101/03/07/0A/02. Команды записи в ЭБУ не отправляются.',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, height: 1.35),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: scheme.onSurfaceVariant, height: 1.35),
             ),
           ] else if (state.isBusy) ...[
             const SizedBox(height: 12),
@@ -283,15 +350,22 @@ class _ConnectionCard extends StatelessWidget {
             Text(
               'Этапы: RFCOMM-соединение → ATZ/ATE0/ATL0/ATS0 → ATSP0 → проверка протокола → чтение supported PIDs → 0101. '
               'Если ELM не отвечает на команду, выполняется ограниченный переход на ATSP5 (KWP2000).',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, height: 1.35),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: scheme.onSurfaceVariant, height: 1.35),
             ),
           ] else ...[
             const SizedBox(height: 12),
             if (vehicle == null)
-              const InfoBanner(icon: Icons.directions_car_outlined, message: 'Создайте профиль автомобиля, чтобы привязать к нему адаптер и сеансы подключения.')
+              const InfoBanner(
+                icon: Icons.directions_car_outlined,
+                message: 'Создайте профиль автомобиля, чтобы привязать к нему адаптер и сеансы подключения.',
+              )
             else ...[
               if (loadingDevices)
-                const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: LinearProgressIndicator())
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  child: LinearProgressIndicator(),
+                )
               else if (!btEnabled)
                 InfoBanner(
                   color: const Color(0xFFF2B24C),
@@ -301,7 +375,13 @@ class _ConnectionCard extends StatelessWidget {
                   onAction: onReload,
                 )
               else if (deviceError != null)
-                InfoBanner(color: scheme.error, icon: Icons.error_outline, message: deviceError!, actionLabel: 'Повторить', onAction: onReload)
+                InfoBanner(
+                  color: scheme.error,
+                  icon: Icons.error_outline,
+                  message: deviceError!,
+                  actionLabel: 'Повторить',
+                  onAction: onReload,
+                )
               else if (devices.isEmpty)
                 InfoBanner(
                   icon: Icons.bluetooth_searching,
@@ -312,7 +392,11 @@ class _ConnectionCard extends StatelessWidget {
                   onAction: onReload,
                 )
               else ...[
-                Text('Выберите сопряжённый адаптер', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
+                Text(
+                  'Выберите сопряжённый адаптер',
+                  style: Theme.of(context).textTheme.labelSmall
+                      ?.copyWith(color: scheme.onSurfaceVariant),
+                ),
                 const SizedBox(height: 8),
                 for (final d in devices)
                   Padding(
@@ -321,22 +405,51 @@ class _ConnectionCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12),
                       onTap: () => onSelect(d.address),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
                         decoration: BoxDecoration(
-                          color: d.address == selectedAddress ? scheme.primary.withValues(alpha: 0.12) : scheme.surfaceContainerHigh,
+                          color: d.address == selectedAddress
+                              ? scheme.primary.withValues(alpha: 0.12)
+                              : scheme.surfaceContainerHigh,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: d.address == selectedAddress ? scheme.primary : scheme.outlineVariant),
+                          border: Border.all(
+                            color: d.address == selectedAddress
+                                ? scheme.primary
+                                : scheme.outlineVariant,
+                          ),
                         ),
                         child: Row(
                           children: [
-                            Icon(d.address == selectedAddress ? Icons.radio_button_checked : Icons.radio_button_unchecked, size: 18, color: d.address == selectedAddress ? scheme.primary : scheme.onSurfaceVariant),
+                            Icon(
+                              d.address == selectedAddress
+                                  ? Icons.radio_button_checked
+                                  : Icons.radio_button_unchecked,
+                              size: 18,
+                              color: d.address == selectedAddress
+                                  ? scheme.primary
+                                  : scheme.onSurfaceVariant,
+                            ),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(d.name, style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
-                                  Text(d.address, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+                                  Text(
+                                    d.name,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium
+                                        ?.copyWith(fontWeight: FontWeight.w600),
+                                  ),
+                                  Text(
+                                    d.address,
+                                    style: Theme.of(context).textTheme.bodySmall
+                                        ?.copyWith(
+                                          color: scheme.onSurfaceVariant,
+                                        ),
+                                  ),
                                 ],
                               ),
                             ),
@@ -357,7 +470,8 @@ class _ConnectionCard extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   'Используется только Classic SPP RFCOMM (UUID 00001101-…). BLE/Wi-Fi/USB-адаптеры не поддерживаются.',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, height: 1.3),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant, height: 1.3),
                 ),
               ],
             ],
@@ -382,8 +496,22 @@ class _InfoRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: 170, child: Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant))),
-          Expanded(child: Text(value, textAlign: TextAlign.right, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600))),
+          SizedBox(
+            width: 170,
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(fontWeight: FontWeight.w600),
+            ),
+          ),
         ],
       ),
     );
@@ -409,9 +537,12 @@ class _TelemetryBody extends StatelessWidget {
     PidStatus? worst;
     String? worstError;
     for (final r in state.ordered) {
-      if (r.status == PidStatus.invalid || r.status == PidStatus.unavailable || r.status == PidStatus.stale) {
+      if (r.status == PidStatus.invalid ||
+          r.status == PidStatus.unavailable ||
+          r.status == PidStatus.stale) {
         worst = r.status;
-        worstError = '${r.name}: ${r.status.name}${r.error != null ? ' (${r.error})' : ''}';
+        worstError =
+            '${r.name}: ${r.status.name}${r.error != null ? ' (${r.error})' : ''}';
         break;
       }
     }
@@ -423,26 +554,34 @@ class _TelemetryBody extends StatelessWidget {
             Expanded(
               child: MetricCard(
                 label: 'Обороты',
-                value: rpm != null && rpm.hasValue ? '${(rpm.value ?? 0).round()}' : '—',
+                value: rpm != null && rpm.hasValue
+                    ? '${(rpm.value ?? 0).round()}'
+                    : '—',
                 unit: 'об/мин',
                 icon: Icons.rotate_right,
                 caption: rpm != null && rpm.hasValue
                     ? '${rpmHz == null ? '—' : rpmHz.toStringAsFixed(1)} Гц${rpm.status == PidStatus.stale ? ' · устарело' : ''}'
                     : (rpm?.status.name ?? 'нет данных'),
-                accent: rpm?.status == PidStatus.stale ? scheme.onSurfaceVariant : null,
+                accent: rpm?.status == PidStatus.stale
+                    ? scheme.onSurfaceVariant
+                    : null,
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: MetricCard(
                 label: 'Скорость OBD',
-                value: speed != null && speed.hasValue ? '${(speed.value ?? 0).round()}' : '—',
+                value: speed != null && speed.hasValue
+                    ? '${(speed.value ?? 0).round()}'
+                    : '—',
                 unit: 'км/ч',
                 icon: Icons.speed,
                 caption: speed != null && speed.hasValue
                     ? '${speedHz == null ? '—' : speedHz.toStringAsFixed(1)} Гц${speed.status == PidStatus.stale ? ' · устарело' : ''}'
                     : (speed?.status.name ?? 'нет данных'),
-                accent: speed?.status == PidStatus.stale ? scheme.onSurfaceVariant : null,
+                accent: speed?.status == PidStatus.stale
+                    ? scheme.onSurfaceVariant
+                    : null,
               ),
             ),
           ],
@@ -453,20 +592,29 @@ class _TelemetryBody extends StatelessWidget {
             Expanded(
               child: MetricCard(
                 label: 'ОЖ двигателя',
-                value: coolant?.hasValue == true ? '${(coolant!.value ?? 0).round()}' : '—',
+                value: coolant?.hasValue == true
+                    ? '${(coolant!.value ?? 0).round()}'
+                    : '—',
                 unit: '°C',
                 icon: Icons.thermostat,
-                accent: coolant?.hasValue == true && (coolant!.value ?? 0) > 105 ? const Color(0xFFFF6B6B) : null,
+                accent: coolant?.hasValue == true && (coolant!.value ?? 0) > 105
+                    ? const Color(0xFFFF6B6B)
+                    : null,
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: MetricCard(
                 label: 'Напряжение ЭБУ',
-                value: voltage?.hasValue == true ? (voltage!.value ?? 0).toStringAsFixed(1) : '—',
+                value: voltage?.hasValue == true
+                    ? (voltage!.value ?? 0).toStringAsFixed(1)
+                    : '—',
                 unit: 'В',
                 icon: Icons.bolt,
-                accent: voltage?.hasValue == true && (voltage!.value ?? 14) < 12.2 ? const Color(0xFFF2B24C) : null,
+                accent:
+                    voltage?.hasValue == true && (voltage!.value ?? 14) < 12.2
+                    ? const Color(0xFFF2B24C)
+                    : null,
               ),
             ),
           ],
@@ -477,7 +625,8 @@ class _TelemetryBody extends StatelessWidget {
             title: 'Обороты, об/мин',
             points: [
               for (final p in history)
-                if (p.rpm != null) FlSpot((p.tsMs - history.first.tsMs) / 1000.0, p.rpm!),
+                if (p.rpm != null)
+                  FlSpot((p.tsMs - history.first.tsMs) / 1000.0, p.rpm!),
             ],
             color: scheme.primary,
             unit: 'об/мин',
@@ -488,7 +637,8 @@ class _TelemetryBody extends StatelessWidget {
             title: 'Скорость OBD, км/ч',
             points: [
               for (final p in history)
-                if (p.speedKmh != null) FlSpot((p.tsMs - history.first.tsMs) / 1000.0, p.speedKmh!),
+                if (p.speedKmh != null)
+                  FlSpot((p.tsMs - history.first.tsMs) / 1000.0, p.speedKmh!),
             ],
             color: scheme.secondary,
             unit: 'км/ч',
@@ -501,24 +651,35 @@ class _TelemetryBody extends StatelessWidget {
           InfoBanner(
             color: const Color(0xFFF2B24C),
             icon: Icons.filter_alt_outlined,
-            message: 'Не все PID доступны: $worstError. Неподдерживаемые PID исключаются из опроса; устаревшие значения не выдаются за актуальные.',
+            message:
+                'Не все PID доступны: $worstError. Неподдерживаемые PID исключаются из опроса; устаревшие значения не выдаются за актуальные.',
           ),
         ],
         const SizedBox(height: 12),
         Row(
           children: [
-            Text('Все PID', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
+            Text(
+              'Все PID',
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(color: scheme.onSurfaceVariant),
+            ),
             const Spacer(),
             if (demo) const DemoBadge(),
             if (state.totalErrors > 0)
               Padding(
                 padding: const EdgeInsets.only(left: 8),
-                child: StatusPill(label: 'ошибок: ${state.totalErrors}${state.degradeLevel > 0 ? ' · деградация ${state.degradeLevel}' : ''}', color: const Color(0xFFF2B24C), dense: true),
+                child: StatusPill(
+                  label:
+                      'ошибок: ${state.totalErrors}${state.degradeLevel > 0 ? ' · деградация ${state.degradeLevel}' : ''}',
+                  color: const Color(0xFFF2B24C),
+                  dense: true,
+                ),
               ),
           ],
         ),
         const SizedBox(height: 8),
-        for (final r in state.ordered) _PidRow(reading: r, hz: state.actualHz[r.pid]),
+        for (final r in state.ordered)
+          _PidRow(reading: r, hz: state.actualHz[r.pid]),
       ],
     );
   }
@@ -542,7 +703,8 @@ class _PidRow extends StatelessWidget {
       PidStatus.invalid => scheme.error,
     };
     final statusLabel = switch (status) {
-      PidStatus.valid => hz != null ? '${hz!.toStringAsFixed(1)} Гц' : 'валидно',
+      PidStatus.valid =>
+        hz != null ? '${hz!.toStringAsFixed(1)} Гц' : 'валидно',
       PidStatus.stale => 'устарело',
       PidStatus.unsupported => 'не поддерж.',
       PidStatus.unavailable => 'нет данных',
@@ -558,14 +720,28 @@ class _PidRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(reading.name, style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
-                  Text('${reading.pid} · $statusLabel', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+                  Text(
+                    reading.name,
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  Text(
+                    '${reading.pid} · $statusLabel',
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: scheme.onSurfaceVariant),
+                  ),
                 ],
               ),
             ),
             Text(
-              reading.hasValue ? formatPidValue(reading.value, reading.unit) : '—',
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700, color: color, fontFeatures: const [FontFeature.tabularFigures()]),
+              reading.hasValue
+                  ? formatPidValue(reading.value, reading.unit)
+                  : '—',
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: color,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ],
         ),
@@ -575,7 +751,14 @@ class _PidRow extends StatelessWidget {
 }
 
 class _HistoryChart extends StatelessWidget {
-  const _HistoryChart({required this.title, required this.points, required this.color, required this.unit, required this.minY, this.maxY});
+  const _HistoryChart({
+    required this.title,
+    required this.points,
+    required this.color,
+    required this.unit,
+    required this.minY,
+    this.maxY,
+  });
 
   final String title;
   final List<FlSpot> points;
@@ -600,7 +783,11 @@ class _HistoryChart extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(left: 8),
-            child: Text('$title · ${formatStopwatch((maxX * 1000).round())} окна', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
+            child: Text(
+              '$title · ${formatStopwatch((maxX * 1000).round())} окна',
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(color: scheme.onSurfaceVariant),
+            ),
           ),
           const SizedBox(height: 8),
           SizedBox(
@@ -615,19 +802,36 @@ class _HistoryChart extends StatelessWidget {
                   show: true,
                   drawVerticalLine: false,
                   horizontalInterval: interval,
-                  getDrawingHorizontalLine: (v) => FlLine(color: scheme.outlineVariant.withValues(alpha: 0.5), strokeWidth: 1),
+                  getDrawingHorizontalLine: (v) => FlLine(
+                    color: scheme.outlineVariant.withValues(alpha: 0.5),
+                    strokeWidth: 1,
+                  ),
                 ),
                 borderData: FlBorderData(show: false),
                 titlesData: FlTitlesData(
-                  topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                  rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                  bottomTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  topTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  rightTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  bottomTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
                   leftTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
                       reservedSize: 44,
                       interval: interval,
-                      getTitlesWidget: (value, meta) => SideTitleWidget(meta: meta, child: Text(value >= 1000 ? '${(value / 1000).toStringAsFixed(1)}k' : value.round().toString(), style: const TextStyle(fontSize: 10))),
+                      getTitlesWidget: (value, meta) => SideTitleWidget(
+                        meta: meta,
+                        child: Text(
+                          value >= 1000
+                              ? '${(value / 1000).toStringAsFixed(1)}k'
+                              : value.round().toString(),
+                          style: const TextStyle(fontSize: 10),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -639,7 +843,10 @@ class _HistoryChart extends StatelessWidget {
                     isCurved: false,
                     isStrokeCapRound: true,
                     dotData: const FlDotData(show: false),
-                    belowBarData: BarAreaData(show: true, color: color.withValues(alpha: 0.10)),
+                    belowBarData: BarAreaData(
+                      show: true,
+                      color: color.withValues(alpha: 0.10),
+                    ),
                   ),
                 ],
               ),

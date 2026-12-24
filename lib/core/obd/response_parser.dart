@@ -151,11 +151,12 @@ class ObdResponseParser {
         final type = pci >> 4;
         if (type == 0) {
           final len = pci & 0x0F;
-          if (len == 0 || body.length < 4 + len * 2) {
+          // body = PCI byte + data bytes (ELM keeps the 1-byte ISO-TP PCI).
+          if (len == 0 || body.length < 2 + len * 2) {
             errors.add('invalid_hex');
             continue;
           }
-          emitPayload(body.substring(4, 4 + len * 2), rawLine, ecu: id);
+          emitPayload(body.substring(2, 2 + len * 2), rawLine, ecu: id);
         } else if (type == 1) {
           if (body.length < 4) {
             errors.add('invalid_hex');

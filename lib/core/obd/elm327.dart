@@ -260,11 +260,12 @@ class Elm327Client {
     if (_leftover.isNotEmpty) _desynced = true;
     if (_desynced) {
       final synced = await _resync();
-      if (!synced)
+      if (!synced) {
         throw const ElmException(
           'desync_required',
           'Нет синхронизации по prompt >',
         );
+      }
     }
     final startedUtc = clock.nowUtcMs();
     final startedMono = clock.nowMonoUs();
@@ -463,12 +464,15 @@ class Elm327Client {
       out.add(line);
     }
     final text = out.join('\n');
-    if (text.contains('UNABLE TO CONNECT'))
+    if (text.contains('UNABLE TO CONNECT')) {
       throw const ElmException('unable_to_connect');
-    if (text.contains('BUS ERROR') || text.contains('CAN ERROR'))
+    }
+    if (text.contains('BUS ERROR') || text.contains('CAN ERROR')) {
       throw const ElmException('bus_error');
-    if (text.contains('...') || text.contains('STOPPED'))
+    }
+    if (text.contains('...') || text.contains('STOPPED')) {
       throw const ElmException('stopped');
+    }
     if (text.split('\n').any((l) => l.contains('?') || l.contains('ERROR'))) {
       throw const ElmException('adapter_error', 'Адаптер не понял команду');
     }
@@ -606,8 +610,9 @@ class Elm327Client {
       } on ElmException catch (_) {
         protocolNumber = usedKwpFallback ? 5 : null;
       }
-      if (usedKwpFallback && (protocolNumber == null || protocolNumber == 0))
+      if (usedKwpFallback && (protocolNumber == null || protocolNumber == 0)) {
         protocolNumber = 5;
+      }
       bus = busFromProtocol(
         protocolNumber,
         hint: '$protocolDescription ${protocolCodeRaw.toUpperCase()}',

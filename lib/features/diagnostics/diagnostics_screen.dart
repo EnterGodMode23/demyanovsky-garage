@@ -54,13 +54,26 @@ class DiagnosticsScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('OBD-II · РЕЖИМЫ 01/03/07/0A/02', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: scheme.primary, letterSpacing: 1.5)),
+                      Text(
+                        'OBD-II · РЕЖИМЫ 01/03/07/0A/02',
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: scheme.primary,
+                          letterSpacing: 1.5,
+                        ),
+                      ),
                       const SizedBox(height: 4),
-                      Text(l10n.diagnosticsTitle, style: Theme.of(context).textTheme.headlineMedium),
+                      Text(
+                        l10n.diagnosticsTitle,
+                        style: Theme.of(context).textTheme.headlineMedium,
+                      ),
                     ],
                   ),
                 ),
-                if (demo) const Padding(padding: EdgeInsets.only(right: 6), child: DemoBadge()),
+                if (demo)
+                  const Padding(
+                    padding: EdgeInsets.only(right: 6),
+                    child: DemoBadge(),
+                  ),
                 IconButton.filledTonal(
                   tooltip: 'Инженерный экран',
                   onPressed: () => context.push('/engineering'),
@@ -84,21 +97,30 @@ class DiagnosticsScreen extends StatelessWidget {
             else ...[
               AppCard(
                 padding: const EdgeInsets.all(18),
-                borderColor: conn.isConnected ? const Color(0xFF4ED6A0).withValues(alpha: 0.4) : null,
+                borderColor: conn.isConnected
+                    ? const Color(0xFF4ED6A0).withValues(alpha: 0.4)
+                    : null,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
                         Icon(
-                          conn.isConnected ? Icons.check_circle_outline : Icons.cable,
-                          color: conn.isConnected ? const Color(0xFF4ED6A0) : scheme.onSurfaceVariant,
+                          conn.isConnected
+                              ? Icons.check_circle_outline
+                              : Icons.cable,
+                          color: conn.isConnected
+                              ? const Color(0xFF4ED6A0)
+                              : scheme.onSurfaceVariant,
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            conn.isConnected ? 'Адаптер подключён: ${conn.adapterName ?? ''}' : 'OBD-адаптер не подключён',
-                            style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                            conn.isConnected
+                                ? 'Адаптер подключён: ${conn.adapterName ?? ''}'
+                                : 'OBD-адаптер не подключён',
+                            style: Theme.of(context).textTheme.titleSmall
+                                ?.copyWith(fontWeight: FontWeight.w700),
                           ),
                         ),
                       ],
@@ -108,24 +130,44 @@ class DiagnosticsScreen extends StatelessWidget {
                       conn.isConnected
                           ? 'Разовая проверка: мониторы готовности (0101), сохранённые (03), ожидающие (07), постоянные (0A) коды и freeze frame (02). Активный опрос PID приостанавливается на время сканирования.'
                           : 'Сканирование доступно после подключения ELM327 во вкладке Live-телеметрии. GPS/IMU-запись работает и без OBD.',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, height: 1.4),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        height: 1.4,
+                      ),
                     ),
                     const SizedBox(height: 14),
                     Row(
                       children: [
                         Expanded(
                           child: FilledButton.icon(
-                            onPressed: !conn.isConnected || diag.loading || context.read<ObdConnectionBloc>().session == null
+                            onPressed:
+                                !conn.isConnected ||
+                                    diag.loading ||
+                                    context.read<ObdConnectionBloc>().session ==
+                                        null
                                 ? null
                                 : () {
-                                    final session = context.read<ObdConnectionBloc>().session;
+                                    final session = context
+                                        .read<ObdConnectionBloc>()
+                                        .session;
                                     if (session == null) return;
-                                    context.read<DiagnosticsCubit>().read(session: session, vehicleId: vehicle.id);
+                                    context.read<DiagnosticsCubit>().read(
+                                      session: session,
+                                      vehicleId: vehicle.id,
+                                    );
                                   },
                             icon: diag.loading
-                                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
                                 : const Icon(Icons.health_and_safety_outlined),
-                            label: Text(diag.loading ? 'Сканирование…' : 'Сканировать'),
+                            label: Text(
+                              diag.loading ? 'Сканирование…' : 'Сканировать',
+                            ),
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -134,7 +176,9 @@ class DiagnosticsScreen extends StatelessWidget {
                             onPressed: diag.loading
                                 ? null
                                 : () {
-                                    context.read<ObdConnectionBloc>().add(const DisconnectRequested());
+                                    context.read<ObdConnectionBloc>().add(
+                                      const DisconnectRequested(),
+                                    );
                                     context.read<DiagnosticsCubit>().reset();
                                   },
                             child: const Text('Отключить'),
@@ -146,14 +190,16 @@ class DiagnosticsScreen extends StatelessWidget {
                       InfoBanner(
                         color: scheme.error,
                         icon: Icons.error_outline,
-                        message: '${diag.errorMessage}${diag.errorCode != null ? ' (${diag.errorCode})' : ''}',
+                        message:
+                            '${diag.errorMessage}${diag.errorCode != null ? ' (${diag.errorCode})' : ''}',
                       ),
                     ],
                     if (snap != null) ...[
                       const SizedBox(height: 8),
                       Text(
                         'Последнее сканирование: ${formatDateTime(snap.tsUtcMs)}',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: scheme.onSurfaceVariant),
                       ),
                     ],
                   ],
@@ -188,7 +234,8 @@ class DiagnosticsScreen extends StatelessWidget {
               const SizedBox(height: 10),
               Text(
                 'Приложение только читает данные: команды сброса кодов и записи в ЭБУ не отправляются. Коды DTC расшифровываются по стандартным буквам P/C/B/U.',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, height: 1.4),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: scheme.onSurfaceVariant, height: 1.4),
               ),
             ],
           ],
@@ -210,27 +257,37 @@ class _ScanResult extends StatelessWidget {
     final stored = snapshot.storedResult;
     final pending = snapshot.pendingResult;
     final permanent = snapshot.permanentResult;
-    final total = stored.codes.length + pending.codes.length + permanent.codes.length;
+    final total =
+        stored.codes.length + pending.codes.length + permanent.codes.length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         AppCard(
           padding: const EdgeInsets.all(18),
-          borderColor: total > 0 || monitor?.milOn == true ? scheme.error.withValues(alpha: 0.5) : const Color(0xFF4ED6A0).withValues(alpha: 0.4),
+          borderColor: total > 0 || monitor?.milOn == true
+              ? scheme.error.withValues(alpha: 0.5)
+              : const Color(0xFF4ED6A0).withValues(alpha: 0.4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
                   Icon(
-                    total > 0 || monitor?.milOn == true ? Icons.warning_amber_rounded : Icons.verified_outlined,
-                    color: total > 0 || monitor?.milOn == true ? scheme.error : const Color(0xFF4ED6A0),
+                    total > 0 || monitor?.milOn == true
+                        ? Icons.warning_amber_rounded
+                        : Icons.verified_outlined,
+                    color: total > 0 || monitor?.milOn == true
+                        ? scheme.error
+                        : const Color(0xFF4ED6A0),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      total == 0 ? 'Кодов неисправностей не найдено' : 'Найдено кодов: $total',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                      total == 0
+                          ? 'Кодов неисправностей не найдено'
+                          : 'Найдено кодов: $total',
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w700),
                     ),
                   ),
                   if (snapshot.demo) const DemoBadge(),
@@ -242,7 +299,9 @@ class _ScanResult extends StatelessWidget {
                   Expanded(
                     child: MetricCard(
                       label: 'MIL (Check Engine)',
-                      value: monitor == null ? '—' : (monitor.milOn ? 'ВКЛ' : 'ВЫКЛ'),
+                      value: monitor == null
+                          ? '—'
+                          : (monitor.milOn ? 'ВКЛ' : 'ВЫКЛ'),
                       icon: Icons.miscellaneous_services_outlined,
                       accent: monitor?.milOn == true ? scheme.error : null,
                     ),
@@ -259,14 +318,23 @@ class _ScanResult extends StatelessWidget {
               ),
               if (snapshot.monitorError != null) ...[
                 const SizedBox(height: 10),
-                InfoBanner(color: scheme.error, icon: Icons.error_outline, message: '0101: ${snapshot.monitorError}'),
+                InfoBanner(
+                  color: scheme.error,
+                  icon: Icons.error_outline,
+                  message: '0101: ${snapshot.monitorError}',
+                ),
               ],
               if (snapshot.vin != null) ...[
                 const SizedBox(height: 10),
                 KeyValueRow(label: 'VIN из ЭБУ', value: snapshot.vin!),
               ],
-              if (snapshot.protocolDescription.isNotEmpty) KeyValueRow(label: 'Протокол', value: snapshot.protocolDescription),
-              if (snapshot.adapterVersion.isNotEmpty) KeyValueRow(label: 'Адаптер', value: snapshot.adapterVersion),
+              if (snapshot.protocolDescription.isNotEmpty)
+                KeyValueRow(
+                  label: 'Протокол',
+                  value: snapshot.protocolDescription,
+                ),
+              if (snapshot.adapterVersion.isNotEmpty)
+                KeyValueRow(label: 'Адаптер', value: snapshot.adapterVersion),
             ],
           ),
         ),
@@ -274,7 +342,8 @@ class _ScanResult extends StatelessWidget {
         if (monitor == null)
           InfoBanner(
             icon: Icons.monitor_heart_outlined,
-            message: 'Режим 0101 не вернул данные${snapshot.monitorError != null ? ': ${snapshot.monitorError}' : '.'}',
+            message:
+                'Режим 0101 не вернул данные${snapshot.monitorError != null ? ': ${snapshot.monitorError}' : '.'}',
           )
         else
           AppCard(
@@ -299,15 +368,21 @@ class _ScanResult extends StatelessWidget {
         _DtcSection(
           title: 'Постоянные коды · режим 0A',
           result: permanent,
-          color: scheme.tertiary == scheme.primary ? scheme.primary : const Color(0xFF8AB4F8),
+          color: scheme.tertiary == scheme.primary
+              ? scheme.primary
+              : const Color(0xFF8AB4F8),
           emptyText: 'Постоянных кодов нет.',
         ),
-        if (snapshot.freezeFrame != null && snapshot.freezeFrame!.isNotEmpty) ...[
+        if (snapshot.freezeFrame != null &&
+            snapshot.freezeFrame!.isNotEmpty) ...[
           const SectionHeader(title: 'Freeze frame · режим 02'),
           AppCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [for (final e in snapshot.freezeFrame!.entries) KeyValueRow(label: e.key, value: '${e.value}')],
+              children: [
+                for (final e in snapshot.freezeFrame!.entries)
+                  KeyValueRow(label: e.key, value: '${e.value}'),
+              ],
             ),
           ),
         ],
@@ -328,19 +403,25 @@ class _MonitorRow extends StatelessWidget {
     final (label, color) = !item.supported
         ? ('не поддерживается', scheme.onSurfaceVariant)
         : item.incomplete
-            ? ('не завершён', const Color(0xFFF2B24C))
-            : ('готов', const Color(0xFF4ED6A0));
+        ? ('не завершён', const Color(0xFFF2B24C))
+        : ('готов', const Color(0xFF4ED6A0));
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
           Icon(
-            !item.supported ? Icons.remove_circle_outline : (item.incomplete ? Icons.pending_outlined : Icons.check_circle_outline),
+            !item.supported
+                ? Icons.remove_circle_outline
+                : (item.incomplete
+                      ? Icons.pending_outlined
+                      : Icons.check_circle_outline),
             size: 18,
             color: color,
           ),
           const SizedBox(width: 8),
-          Expanded(child: Text(name, style: Theme.of(context).textTheme.bodyMedium)),
+          Expanded(
+            child: Text(name, style: Theme.of(context).textTheme.bodyMedium),
+          ),
           StatusPill(label: label, color: color, dense: true),
         ],
       ),
@@ -349,7 +430,12 @@ class _MonitorRow extends StatelessWidget {
 }
 
 class _DtcSection extends StatelessWidget {
-  const _DtcSection({required this.title, required this.result, required this.color, required this.emptyText});
+  const _DtcSection({
+    required this.title,
+    required this.result,
+    required this.color,
+    required this.emptyText,
+  });
 
   final String title;
   final DtcReadResult result;
@@ -364,7 +450,11 @@ class _DtcSection extends StatelessWidget {
       children: [
         SectionHeader(title: title),
         if (!result.ok)
-          InfoBanner(color: scheme.error, icon: Icons.error_outline, message: 'Не удалось прочитать режим: ${result.error}')
+          InfoBanner(
+            color: scheme.error,
+            icon: Icons.error_outline,
+            message: 'Не удалось прочитать режим: ${result.error}',
+          )
         else if (result.codes.isEmpty)
           InfoBanner(icon: Icons.check_circle_outline, message: emptyText)
         else
@@ -377,15 +467,31 @@ class _DtcSection extends StatelessWidget {
                 child: Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(10)),
-                      child: Text(dtc.code, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800, color: color, letterSpacing: 0.5)),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: color.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        dtc.code,
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: color,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
                         _dtcDescription(dtc),
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, height: 1.35),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                          height: 1.35,
+                        ),
                       ),
                     ),
                   ],
@@ -474,18 +580,32 @@ class _EventCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Expanded(child: Text(event.title, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700))),
+                    Expanded(
+                      child: Text(
+                        event.title,
+                        style: Theme.of(context).textTheme.titleSmall
+                            ?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                    ),
                     if (event.demo) const DemoBadge(),
                   ],
                 ),
                 const SizedBox(height: 2),
                 Text(
                   '${formatDateTime(event.tsUtcMs)} · ${event.kind == 'dtc' ? 'код DTC' : 'сканирование'} · ${event.source}',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant),
                 ),
-                if (event.description != null && event.description!.isNotEmpty) ...[
+                if (event.description != null &&
+                    event.description!.isNotEmpty) ...[
                   const SizedBox(height: 4),
-                  Text(event.description!, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, height: 1.35)),
+                  Text(
+                    event.description!,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      height: 1.35,
+                    ),
+                  ),
                 ],
               ],
             ),

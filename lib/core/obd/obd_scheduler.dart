@@ -56,7 +56,7 @@ class ObdSchedulerSnapshot {
 class ObdScheduler {
   ObdScheduler({
     required List<PidDefinition> pids,
-    required Future<PidReading> Function(PidDefinition) execute,
+    required this._execute,
     required AppClock clock,
     this.onReading,
     this.onStats,
@@ -64,7 +64,6 @@ class ObdScheduler {
     Future<void> Function(Duration)? wait,
     int Function()? nowMs,
   }) : _pids = pids,
-       _execute = execute,
        _clock = clock,
        _wait = wait ?? Future<void>.delayed,
        _nowMs = nowMs ?? (() => clock.nowMonoUs() ~/ 1000) {

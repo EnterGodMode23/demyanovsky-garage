@@ -9,7 +9,12 @@ import '../../core/obd/obd_session.dart';
 import '../../core/obd/pid.dart';
 
 class TelemetryPoint {
-  const TelemetryPoint({required this.tsMs, this.rpm, this.speedKmh, this.coolantC});
+  const TelemetryPoint({
+    required this.tsMs,
+    this.rpm,
+    this.speedKmh,
+    this.coolantC,
+  });
   final int tsMs;
   final double? rpm;
   final double? speedKmh;
@@ -82,7 +87,10 @@ class TelemetryCubit extends Cubit<TelemetryState> {
         _lastStats = s;
         _scheduleEmit();
       }, onError: (_) {});
-      _staleTimer = Timer.periodic(const Duration(seconds: 1), (_) => _scheduleEmit(immediate: true));
+      _staleTimer = Timer.periodic(
+        const Duration(seconds: 1),
+        (_) => _scheduleEmit(immediate: true),
+      );
     }
     _emitNow();
   }
@@ -148,17 +156,19 @@ class TelemetryCubit extends Cubit<TelemetryState> {
       if (_history.length > 150) _history.removeAt(0);
     }
     _revision++;
-    emit(TelemetryState(
-      attached: _session != null,
-      readings: readings,
-      ordered: ordered,
-      stats: stats?.stats ?? const [],
-      degradeLevel: stats?.degradeLevel ?? 0,
-      totalErrors: stats?.totalErrors ?? 0,
-      actualHz: stats?.actualHz ?? const {},
-      history: List.unmodifiable(_history),
-      revision: _revision,
-    ));
+    emit(
+      TelemetryState(
+        attached: _session != null,
+        readings: readings,
+        ordered: ordered,
+        stats: stats?.stats ?? const [],
+        degradeLevel: stats?.degradeLevel ?? 0,
+        totalErrors: stats?.totalErrors ?? 0,
+        actualHz: stats?.actualHz ?? const {},
+        history: List.unmodifiable(_history),
+        revision: _revision,
+      ),
+    );
   }
 
   @override

@@ -115,11 +115,13 @@ class DemoObdResponder {
       }
     }
     if (cmd == '0160') return null;
-    if (cmd == '0101')
+    if (cmd == '0101') {
       return '410100076504'; // MIL off, no stored DTCs, monitors ready-ish
+    }
     if (cmd == '0103') return '4300';
-    if (cmd == '0114')
+    if (cmd == '0114') {
       return '411480'; // oxygen sensor voltage ~0.5 V (not in metric registry)
+    }
     if (cmd == '0115') return '411580';
     if (cmd == '0118') return '411880';
     if (cmd == '0119') return '411980';

@@ -10,7 +10,10 @@ import '../../core/obd/demo_obd.dart';
 import '../../core/obd/elm327.dart';
 import '../../core/obd/obd_session.dart';
 
-typedef ObdTransportFactory = ObdTransport Function({required bool demo, required AppClock clock});
+typedef ObdTransportFactory = ObdTransport Function({
+  required bool demo,
+  required AppClock clock,
+});
 
 class ConnectRequested {
   const ConnectRequested({
@@ -38,7 +41,15 @@ class _ReconnectEvent {
   final String reason;
 }
 
-enum ObdConnectionStatus { disconnected, connecting, adapterConnected, initializing, connected, reconnecting, error }
+enum ObdConnectionStatus {
+  disconnected,
+  connecting,
+  adapterConnected,
+  initializing,
+  connected,
+  reconnecting,
+  error,
+}
 
 class ObdConnectionState {
   const ObdConnectionState({
@@ -99,24 +110,23 @@ class ObdConnectionState {
     int? reconnectAttempt,
     bool? kwpFallbackUsed,
     bool clearError = false,
-  }) =>
-      ObdConnectionState(
-        status: status ?? this.status,
-        demo: demo ?? this.demo,
-        adapterName: adapterName ?? this.adapterName,
-        address: address ?? this.address,
-        errorCode: clearError ? null : errorCode ?? this.errorCode,
-        errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
-        adapterConnected: adapterConnected ?? this.adapterConnected,
-        ecuConnected: ecuConnected ?? this.ecuConnected,
-        adapterVersion: adapterVersion ?? this.adapterVersion,
-        protocolDescription: protocolDescription ?? this.protocolDescription,
-        protocolCodeRaw: protocolCodeRaw ?? this.protocolCodeRaw,
-        protocolNumber: protocolNumber ?? this.protocolNumber,
-        supportedPids: supportedPids ?? this.supportedPids,
-        reconnectAttempt: reconnectAttempt ?? this.reconnectAttempt,
-        kwpFallbackUsed: kwpFallbackUsed ?? this.kwpFallbackUsed,
-      );
+  }) => ObdConnectionState(
+    status: status ?? this.status,
+    demo: demo ?? this.demo,
+    adapterName: adapterName ?? this.adapterName,
+    address: address ?? this.address,
+    errorCode: clearError ? null : errorCode ?? this.errorCode,
+    errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
+    adapterConnected: adapterConnected ?? this.adapterConnected,
+    ecuConnected: ecuConnected ?? this.ecuConnected,
+    adapterVersion: adapterVersion ?? this.adapterVersion,
+    protocolDescription: protocolDescription ?? this.protocolDescription,
+    protocolCodeRaw: protocolCodeRaw ?? this.protocolCodeRaw,
+    protocolNumber: protocolNumber ?? this.protocolNumber,
+    supportedPids: supportedPids ?? this.supportedPids,
+    reconnectAttempt: reconnectAttempt ?? this.reconnectAttempt,
+    kwpFallbackUsed: kwpFallbackUsed ?? this.kwpFallbackUsed,
+  );
 }
 
 /// Owns the single live OBD session and its connection state transitions.
@@ -142,9 +152,11 @@ class ObdConnectionBloc extends Bloc<Object, ObdConnectionState> {
 
   /// Lists paired Classic SPP devices. In explicit demo mode this returns the
   /// synthetic adapter instead of touching Bluetooth hardware.
-  Future<List<BondedObdDevice>> listDevices({required bool demo}) => _newTransport(demo).listBondedDevices();
+  Future<List<BondedObdDevice>> listDevices({required bool demo}) =>
+      _newTransport(demo).listBondedDevices();
 
-  Future<bool> bluetoothEnabled({required bool demo}) => _newTransport(demo).isBluetoothEnabled();
+  Future<bool> bluetoothEnabled({required bool demo}) =>
+      _newTransport(demo).isBluetoothEnabled();
 
   ObdSession? _session;
   ObdSession? get session => _session;
@@ -161,7 +173,9 @@ class ObdConnectionBloc extends Bloc<Object, ObdConnectionState> {
 
   ObdTransport _newTransport(bool demo) =>
       transportFactory?.call(demo: demo, clock: clock) ??
-      (demo ? DemoObdResponder(clock: clock).transport() : RfcommObdTransport());
+      (demo
+          ? DemoObdResponder(clock: clock).transport()
+          : RfcommObdTransport());
 
   ObdSession _createSession(bool demo) {
     return ObdSession(
@@ -173,7 +187,10 @@ class ObdConnectionBloc extends Bloc<Object, ObdConnectionState> {
     );
   }
 
-  Future<void> _onConnect(ConnectRequested event, Emitter<ObdConnectionState> emit) async {
+  Future<void> _onConnect(
+    ConnectRequested event,
+    Emitter<ObdConnectionState> emit,
+  ) async {
     if (_busy || _reconnectRunning || state.isBusy || state.isConnected) return;
     _busy = true;
     final gen = ++_generation;
@@ -219,8 +236,10 @@ class ObdConnectionBloc extends Bloc<Object, ObdConnectionState> {
     });
   }
 
-  Future<void> _onReconnect(_ReconnectEvent event, Emitter<ObdConnectionState> emit) =>
-      _autoReconnect(event.gen, event.reason, emit);
+  Future<void> _onReconnect(
+    _ReconnectEvent event,
+    Emitter<ObdConnectionState> emit,
+  ) => _autoReconnect(event.gen, event.reason, emit);
 
   Future<bool> _connectInternal(
     ObdSession session,
@@ -239,64 +258,78 @@ class ObdConnectionBloc extends Bloc<Object, ObdConnectionState> {
           if (gen != _generation || isClosed) return;
           final next = switch (stage) {
             ObdConnectStage.connecting => ObdConnectionStatus.connecting,
-            ObdConnectStage.adapterConnected => ObdConnectionStatus.adapterConnected,
+            ObdConnectStage.adapterConnected =>
+              ObdConnectionStatus.adapterConnected,
             ObdConnectStage.initializing => ObdConnectionStatus.initializing,
             ObdConnectStage.ecuConnected => ObdConnectionStatus.connected,
           };
-          emit(state.copyWith(
-            status: next,
-            adapterConnected: stage.index >= ObdConnectStage.adapterConnected.index,
-            ecuConnected: stage == ObdConnectStage.ecuConnected,
-            clearError: true,
-          ));
+          emit(
+            state.copyWith(
+              status: next,
+              adapterConnected:
+                  stage.index >= ObdConnectStage.adapterConnected.index,
+              ecuConnected: stage == ObdConnectStage.ecuConnected,
+              clearError: true,
+            ),
+          );
         },
       );
       if (gen != _generation || isClosed) return false;
       await _rememberAdapter(event);
       session.startPolling();
-      emit(state.copyWith(
-        status: ObdConnectionStatus.connected,
-        adapterConnected: true,
-        ecuConnected: true,
-        adapterVersion: init.adapterVersion,
-        protocolDescription: init.protocolDescription,
-        protocolCodeRaw: init.protocolCodeRaw,
-        protocolNumber: init.protocolNumber,
-        supportedPids: init.supportedPids,
-        kwpFallbackUsed: init.kwpFallbackUsed,
-        reconnectAttempt: 0,
-        clearError: true,
-      ));
+      emit(
+        state.copyWith(
+          status: ObdConnectionStatus.connected,
+          adapterConnected: true,
+          ecuConnected: true,
+          adapterVersion: init.adapterVersion,
+          protocolDescription: init.protocolDescription,
+          protocolCodeRaw: init.protocolCodeRaw,
+          protocolNumber: init.protocolNumber,
+          supportedPids: init.supportedPids,
+          kwpFallbackUsed: init.kwpFallbackUsed,
+          reconnectAttempt: 0,
+          clearError: true,
+        ),
+      );
       return true;
     } on ObdConnectException catch (e) {
       if (gen != _generation || isClosed) return false;
-      emit(state.copyWith(
-        status: ObdConnectionStatus.error,
-        errorCode: e.code,
-        errorMessage: e.message,
-        adapterConnected: e.adapterConnected,
-        ecuConnected: false,
-      ));
+      emit(
+        state.copyWith(
+          status: ObdConnectionStatus.error,
+          errorCode: e.code,
+          errorMessage: e.message,
+          adapterConnected: e.adapterConnected,
+          ecuConnected: false,
+        ),
+      );
       return false;
     } on ElmException catch (e) {
       if (gen != _generation || isClosed) return false;
-      emit(state.copyWith(
-        status: ObdConnectionStatus.error,
-        errorCode: e.code,
-        errorMessage: e.message.isEmpty ? 'Ошибка протокола OBD' : e.message,
-        adapterConnected: false,
-        ecuConnected: false,
-      ));
+      emit(
+        state.copyWith(
+          status: ObdConnectionStatus.error,
+          errorCode: e.code,
+          errorMessage: e.message.isEmpty ? 'Ошибка протокола OBD' : e.message,
+          adapterConnected: false,
+          ecuConnected: false,
+        ),
+      );
       return false;
     } catch (e) {
       if (gen != _generation || isClosed) return false;
-      emit(state.copyWith(
-        status: ObdConnectionStatus.error,
-        errorCode: 'connect_failed',
-        errorMessage: auto ? 'Не удалось восстановить соединение: $e' : 'Ошибка подключения: $e',
-        adapterConnected: false,
-        ecuConnected: false,
-      ));
+      emit(
+        state.copyWith(
+          status: ObdConnectionStatus.error,
+          errorCode: 'connect_failed',
+          errorMessage: auto
+              ? 'Не удалось восстановить соединение: $e'
+              : 'Ошибка подключения: $e',
+          adapterConnected: false,
+          ecuConnected: false,
+        ),
+      );
       return false;
     }
   }
@@ -305,13 +338,15 @@ class ObdConnectionBloc extends Bloc<Object, ObdConnectionState> {
     try {
       final existing = await db.findAdapter(event.vehicleId, event.address);
       if (existing == null) {
-        await db.insertAdapter(AdapterProfilesCompanion.insert(
-          vehicleId: event.vehicleId,
-          name: event.deviceName,
-          address: event.address,
-          protocolHint: Value(event.protocolHint),
-          createdAtUtcMs: clock.nowUtcMs(),
-        ));
+        await db.insertAdapter(
+          AdapterProfilesCompanion.insert(
+            vehicleId: event.vehicleId,
+            name: event.deviceName,
+            address: event.address,
+            protocolHint: Value(event.protocolHint),
+            createdAtUtcMs: clock.nowUtcMs(),
+          ),
+        );
       } else if (existing.name != event.deviceName) {
         await db.updateAdapterName(existing.id, event.deviceName);
       }
@@ -320,8 +355,14 @@ class ObdConnectionBloc extends Bloc<Object, ObdConnectionState> {
     }
   }
 
-  Future<void> _autoReconnect(int gen, String reason, Emitter<ObdConnectionState> emit) async {
-    if (_reconnectRunning || state.status != ObdConnectionStatus.connected) return;
+  Future<void> _autoReconnect(
+    int gen,
+    String reason,
+    Emitter<ObdConnectionState> emit,
+  ) async {
+    if (_reconnectRunning || state.status != ObdConnectionStatus.connected) {
+      return;
+    }
     final request = _lastRequest;
     if (request == null) return;
     _reconnectRunning = true;
@@ -334,11 +375,14 @@ class ObdConnectionBloc extends Bloc<Object, ObdConnectionState> {
             status: ObdConnectionStatus.reconnecting,
             reconnectAttempt: attempt,
             errorCode: reason,
-            errorMessage: 'Связь с адаптером потеряна. Переподключение $attempt/2…',
+            errorMessage:
+                'Связь с адаптером потеряна. Переподключение $attempt/2…',
             ecuConnected: false,
           ),
         );
-        await Future<void>.delayed(Duration(milliseconds: attempt == 1 ? 500 : 1500));
+        await Future<void>.delayed(
+          Duration(milliseconds: attempt == 1 ? 500 : 1500),
+        );
         if (gen != _generation || isClosed) return;
         await _failureSub?.cancel();
         _failureSub = null;
@@ -352,7 +396,13 @@ class ObdConnectionBloc extends Bloc<Object, ObdConnectionState> {
         _session = session;
         onSessionChanged?.call(session);
         _listenFailures(session, gen);
-        final ok = await _connectInternal(session, request, gen, emit, auto: true);
+        final ok = await _connectInternal(
+          session,
+          request,
+          gen,
+          emit,
+          auto: true,
+        );
         if (ok) return;
         if (gen != _generation || isClosed) return;
       }
@@ -372,7 +422,10 @@ class ObdConnectionBloc extends Bloc<Object, ObdConnectionState> {
     }
   }
 
-  Future<void> _onDisconnect(DisconnectRequested event, Emitter<ObdConnectionState> emit) async {
+  Future<void> _onDisconnect(
+    DisconnectRequested event,
+    Emitter<ObdConnectionState> emit,
+  ) async {
     _generation++;
     _busy = false;
     await _failureSub?.cancel();
