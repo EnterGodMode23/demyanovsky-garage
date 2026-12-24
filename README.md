@@ -1,17 +1,122 @@
-# demyanovsky_garage
+# Demyanovsky Garage
 
-A new Flutter project.
+Личный офлайн-центр автомобиля: гараж и профиль машины, ручная парковка, Drive Recorder (GPS + IMU + опционально OBD-II), история поездок с картой/графиками/экспортом, OBD Classic (ELM327 поверх Bluetooth RFCOMM) и явный демо-режим. Android, Flutter, локальная SQLite (Drift), без backend/аккаунтов/рекламы.
 
-## Getting Started
+Application ID: `dev.demyanovsky.garage`.
 
-This project is a starting point for a Flutter application.
+## Что уже есть
 
-A few resources to get you started if this is your first Flutter project:
+- **Гараж**: первичный профиль BMW 325i E90 (редактируемый, поддерживается несколько машин), пробег, узлы/история, диагностические события, последняя поездка на главной.
+- **Парковка**: ручное сохранение координат с точностью и временем, предупреждение о низкой точности, заметка, опциональное фото, копирование `lat, lon`, «Поделиться», открытие внешней карты (`geo:` с HTTPS-fallback).
+- **Drive Recorder**: ручной старт/стоп, GPS-фильтр (точность, устаревание, скачки, стоянка, сегменты), IMU 25 Гц (сырой акселерометр, линейное ускорение, гироскоп), калибровка осей, G-метр, пики ускорений, батчи в БД, восстановление прерванных поездок. OBD можно подключать/отключать на ходу — GPS/IMU продолжают писаться.
+- **Поездки**: список, карта трека (OSM-тайлы с атрибуцией), графики, детали, экспорт GPX и CSV телеметрии, сырой OBD-лог с маскированием VIN/MAC.
+- **OBD**: Classic RFCOMM-плагин (`garage_obd_transport`), список сопряжённых устройств, ELM327 init (`ATZ`, `ATE0`, `ATL0`, `ATS0`, `ATH0`, `ATSP0`, `0100`, `ATDP`, `ATDPN`), ограниченный `ATSP5` fallback, строгий read-only whitelist, парсер фрагментированных/многострочных/KWP/CAN-ответов, реестр PID, последовательный адаптивный scheduler, живая телеметрия, диагностика `0101/03/07/0A`, VIN `0902`, freeze frame (режим `02`, frame 0 для подмножества PID), история, инженерный экран, `MockObdTransport` только для тестов и демо.
+- **Настройки**: тема (тёмная по умолчанию), демо-режим, профили, backup БД (`VACUUM INTO` + «Поделиться»), сброс данных.
+- **Demo-режим**: явное включение в настройках, бейджи «ДЕМО» и баннеры, синтетические GPS/IMU/OBD с соответствующей маркировкой.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Требования и запуск
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Окружение, на котором проект проверялся: Flutter 3.50.4 / Dart 3.14.4, JDK 21, Android SDK (compile/target по настройкам Gradle). Пути ниже — пример для этой машины.
+
+```powershell
+$env:PATH='C:\dev\tools\flutter\bin;C:\dev\tools\mingit\cmd;' + $env:PATH
+$env:ANDROID_HOME='C:\Users\Saveliy\AppData\Local\Android\Sdk'
+$env:JAVA_HOME='C:\Users\Saveliy\.jdks\openjdk-21.0.1'
+Set-Location 'C:\dev\demyanovsky-garage'
+
+flutter pub get
+flutter run                 # подключённое Android-устройство/эмулятор
+flutter test                # unit + widget тесты
+flutter analyze
+flutter build apk --debug
+```
+
+Точка входа: `lib/main.dart` → `AppDependencies.bootstrap()` → `GarageApp`.
+
+### Установка debug APK
+
+APK: `build/app/outputs/flutter-apk/app-debug.apk`.
+
+```powershell
+adb install -r build/app/outputs/flutter-apk/app-debug.apk
+```
+
+Или скопировать файл на телефон и разрешить установку из неизвестных источников. Для сборки нужен Android SDK; для запуска на телефоне — разрешения, запрашиваемые приложением при первом использовании.
+
+## Структура
+
+```text
+lib/
+  app/          composition root, GarageApp, router, shell
+  core/
+    database/   Drift-схема и запросы
+    obd/        ELM327, парсер, PID, whitelist, scheduler, сессия, диагностика, demo
+    location/   геолокация, GPS-фильтр
+    motion/     IMU, калибровка, упаковка батчей, анализ событий
+    recording/  RecordingService, foreground-мост, экспорт GPX/CSV/log, backup
+  features/     garage/home, connection, dashboard, diagnostics, recording, trips, parking, settings
+  shared/       тема, виджеты, форматирование
+  l10n/         ARB и сгенерированные локализации
+packages/garage_obd_transport/   Dart API, Pigeon, Kotlin RFCOMM, MockTransport
+test/           unit/widget тесты и fakes
+docs/           architecture, obd_protocol, vehicle_profile, testing, roadmap
+```
+
+## Разрешения Android
+
+| Разрешение | Зачем |
+|---|---|
+| `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | трек поездки, текущая позиция для парковки; без него запись недоступна (кроме demo) |
+| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION`, `FOREGROUND_SERVICE_CONNECTED_DEVICE`, `POST_NOTIFICATIONS`, `WAKE_LOCK` | фоновая запись с уведомлением и кнопкой «Завершить» |
+| `BLUETOOTH`/`BLUETOOTH_ADMIN` (до Android 12), `BLUETOOTH_CONNECT` (Android 12+) | Classic RFCOMM и список сопряжённых ELM327 |
+| Камера/галерея (через `image_picker`) | опциональное фото к парковке |
+| `INTERNET` | загрузка тайлов OpenStreetMap во встроенной карте; без сети карта показывает трек/маркеры без подложки, остальные функции работают офлайн |
+
+`BLUETOOTH_SCAN` не запрашивается: приложение работает только с уже сопряжёнными устройствами. Других сетевых обращений и разрешений нет: телеметрия, профиль и поездки никуда не отправляются; тайлы OSM не кэшируются массово.
+
+## Demo-режим
+
+Настройки → «Синтетические данные». По умолчанию выключен. При включении:
+
+- GPS-источник отдаёт синтетический трек (`demo_gps`);
+- IMU-источник синтезирует кадры (`demo_imu`);
+- для OBD используется `DemoObdResponder` через `MockObdTransport` — подключается только при явном выборе демо-устройства (например, `OBDII (демо)`).
+
+Все записи получают флаг `demo`; в интерфейсе видны бейдж «ДЕМО» и баннеры. Mock никогда не включается скрыто вместо реального адаптера.
+
+## Фоновая запись: выбранный механизм и ограничения
+
+Используется **foreground service, удерживающий процесс с живым Flutter engine** (`RecordingService`, Kotlin), а не отдельный нативный рекордер. Dart остаётся единственным владельцем потоков, сокета и записи в БД; сервис только держит процесс и показывает уведомление с кнопкой «Завершить».
+
+- Тип FGS: `location`; `connectedDevice` добавляется только при подключённом OBD и выданном `BLUETOOTH_CONNECT` (требование Android 14).
+- Нажатие «Завершить» в уведомлении отправляет событие в Dart, и `TripRecorderBloc` штатно завершает поездку. Если Dart уже недоступен, сервис снимает уведомление через 3 с.
+- Свайп приложения приводит к остановке сервиса; незавершённая поездка при следующем запуске помечается `interrupted` с сохранением только реально записанных данных.
+- Если сервис не запустился, запись продолжается, пока приложение активно, а UI показывает предупреждение.
+
+**Не проверено на физическом устройстве:** поведение с погашенным экраном, остановка из уведомления, убийство процесса OEM-оболочкой, реальный расход батареи. Подробный чек-лист — в `docs/testing.md`.
+
+## Приватность
+
+- Все данные (VIN, координаты, треки, телеметрия, фото) хранятся локально в SQLite и файлах приложения; наружу ничего не отправляется автоматически.
+- Шаринг GPX/CSV/лога/бэкапа происходит только по явному действию пользователя.
+- В исходниках нет реального VIN, MAC и координат; первичный профиль не содержит VIN.
+- Сырой OBD-лог по умолчанию маскирует VIN и MAC-подобные строки (`[VIN]`, `[MAC]`).
+- Сброс данных в настройках необратим; бэкап делается заранее.
+
+## Документация
+
+- [docs/architecture.md](docs/architecture.md) — слои, потоки данных, БД, фоновая запись, demo.
+- [docs/obd_protocol.md](docs/obd_protocol.md) — безопасность/whitelist, init, парсер, PID, scheduler, диагностика, транспорт.
+- [docs/vehicle_profile.md](docs/vehicle_profile.md) — первичные данные автомобиля без личных идентификаторов.
+- [docs/testing.md](docs/testing.md) — что и как проверено, ручной чек-лист телефона и BMW, известные ограничения.
+- [docs/roadmap.md](docs/roadmap.md) — следующие этапы.
+
+## Проверка на автомобиле (кратко)
+
+1. Отключить Car Scanner и другие OBD-приложения (Classic RFCOMM занимает сокет).
+2. Включить зажигание, вставить ELM327 `OBDII`, сопрячь с телефоном, выдать разрешения Bluetooth/геолокацию/уведомления.
+3. В приложении: Диагностика → подключить `OBDII` → убедиться, что определился протокол (ожидается KWP2000 Fast, protocol 5, с fallback) и список PID; при необходимости открыть инженерный экран.
+4. Сравнить обороты/скорость/ОЖ/напряжение с Car Scanner (по очереди, не одновременно).
+5. Запустить Drive Recorder, проехать безопасно (телефон не трогать за рулём), проверить запись с погашенным экраном, остановить из уведомления или кнопкой, открыть поездку, карту, графики, экспорт GPX/CSV.
+6. Сохранить парковку, перезапустить приложение, скопировать координаты, открыть карту.
+7. Запустить диагностику, затем выключить зажигание и проверить, что опрос останавливается и адаптер не мешает засыпанию; отдельно измерить потребление адаптера на заглушенной машине.
