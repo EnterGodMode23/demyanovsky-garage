@@ -1,30 +1,277 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
+import 'dart:io';
 
+import 'package:demyanovsky_garage/app/app.dart';
+import 'package:demyanovsky_garage/app/dependencies.dart';
+import 'package:demyanovsky_garage/core/database/app_database.dart';
+import 'package:demyanovsky_garage/core/recording/background.dart';
+import 'package:demyanovsky_garage/core/recording/export_service.dart';
+import 'package:demyanovsky_garage/core/recording/recording_service.dart';
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:demyanovsky_garage/main.dart';
+import 'support/fakes.dart';
+
+typedef _Env = ({
+  AppDependencies deps,
+  FakeClock clock,
+  AppDatabase db,
+  FakeLocationSource location,
+  FakeMotionSource motion,
+  FakeRecordingBackground background,
+  Directory tempDir,
+});
+
+Future<_Env> _boot(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(1600, 2800);
+  tester.view.devicePixelRatio = 2.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  // The UI is Russian for a Russian device; pin the locale so the test does
+  // not depend on the host machine's default locale.
+  tester.platformDispatcher.localeTestValue = const Locale('ru');
+  tester.platformDispatcher.localesTestValue = const [Locale('ru')];
+  addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+  addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+
+  final tempDir = Directory.systemTemp.createTempSync('garage_widget_test_');
+  final clock = FakeClock();
+  final db = AppDatabase(NativeDatabase.memory());
+  final location = FakeLocationSource();
+  final motion = FakeMotionSource();
+  final background = FakeRecordingBackground();
+  final recording = RecordingService(
+    db: db,
+    clock: clock,
+    location: location,
+    motion: motion,
+    background: background,
+  );
+  // testWidgets runs its body in a FakeAsync zone, so real database/file
+  // futures must be resolved with runAsync before pumping the widget tree.
+  await tester.runAsync(() async {
+    await db.ensureInitialProfile();
+    await recording.initialize();
+  });
+  final deps = AppDependencies(
+    clock: clock,
+    db: db,
+    location: location,
+    motion: motion,
+    background: background,
+    recording: recording,
+    exports: ExportService(rootDir: () async => tempDir),
+  );
+  addTearDown(() {
+    // Fallback cleanup when a test fails before _shutdown runs.
+    if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+  });
+  await tester.pumpWidget(GarageApp(deps: deps));
+  return (
+    deps: deps,
+    clock: clock,
+    db: db,
+    location: location,
+    motion: motion,
+    background: background,
+    tempDir: tempDir,
+  );
+}
+
+/// Unmounts the app while the test's fake-async zone is still active, then
+/// flushes the zero-delay timers Drift schedules when its stream queries are
+/// cancelled. Fakes are disposed in the real zone afterwards.
+Future<void> _shutdown(WidgetTester tester, _Env env) async {
+  await tester.pumpWidget(const SizedBox.shrink());
+  await tester.pump();
+  // Let Drift's async stream-query cancel callbacks settle in the real zone,
+  // then pump the fake clock so their zero-delay close timers fire.
+  // The in-memory database is released with the test process; awaiting
+  // db.close() in the fake-async zone deadlocks on cancelled stream queries.
+  await tester.runAsync(() async {
+    await env.background.dispose();
+    await env.location.dispose();
+    await env.motion.dispose();
+  });
+  await tester.pump(const Duration(milliseconds: 50));
+  await tester.pump(const Duration(milliseconds: 50));
+  if (env.tempDir.existsSync()) env.tempDir.deleteSync(recursive: true);
+}
+
+Future<void> _pumpUntil(
+  WidgetTester tester,
+  bool Function() condition, {
+  String reason = 'condition',
+  Duration timeout = const Duration(seconds: 6),
+}) async {
+  final sw = Stopwatch()..start();
+  for (var i = 0; i < 240 && !condition(); i++) {
+    if (sw.elapsed > timeout) fail('$reason not met within $timeout');
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  if (!condition()) fail('$reason not met within $timeout');
+  await tester.pump();
+}
+
+/// Waits out Material route transitions so the new page is hit-testable.
+Future<void> _settleRoute(WidgetTester tester) =>
+    tester.pump(const Duration(milliseconds: 400));
+
+bool _hasText(String text) => find.text(text).evaluate().isNotEmpty;
+
+bool _hasTextContaining(String text) =>
+    find.textContaining(text).evaluate().isNotEmpty;
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  testWidgets('home shows the seeded garage profile and entry points', (
+    tester,
+  ) async {
+    final env = await _boot(tester);
+    await _pumpUntil(
+      tester,
+      () => _hasText('Гараж') && _hasText('BMW 325i E90'),
+      reason: 'seeded home screen',
+    );
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    expect(find.text('DEMYANOVSKY GARAGE'), findsOneWidget);
+    expect(find.text('BMW 325i E90'), findsOneWidget);
+    expect(find.textContaining('BMW 325i E90 · 2005'), findsOneWidget);
+    expect(find.text('Drive Recorder'), findsOneWidget);
+    expect(find.text('Парковка'), findsOneWidget);
+    expect(find.text('Телеметрия OBD'), findsOneWidget);
+    expect(find.text('Диагностика'), findsWidgets);
+    expect(find.text('Профиль автомобиля не создан'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await _shutdown(tester, env);
+  });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  testWidgets('parking tile opens the parking screen and back returns home', (
+    tester,
+  ) async {
+    final env = await _boot(tester);
+    await _pumpUntil(tester, () => _hasText('Парковка'), reason: 'home tiles');
+
+    await tester.tap(find.text('Парковка'));
+    await _pumpUntil(
+      tester,
+      () => _hasText('Зафиксировать место парковки'),
+      reason: 'parking screen',
+    );
+    await _settleRoute(tester);
+    expect(find.text('СОХРАНЁННЫЕ ПАРКОВКИ'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byType(BackButton).last);
+    await _pumpUntil(
+      tester,
+      () => _hasText('Drive Recorder') && _hasText('Гараж'),
+      reason: 'home again',
+    );
+    await _shutdown(tester, env);
+  });
+
+  testWidgets(
+    'enabling demo mode in settings shows the demo badge and banner on home',
+    (tester) async {
+      final env = await _boot(tester);
+      await _pumpUntil(
+        tester,
+        () => _hasText('Гараж') && _hasText('BMW 325i E90'),
+        reason: 'seeded home',
+      );
+      expect(_hasTextContaining('Демо-режим включён'), isFalse);
+
+      await tester.tap(find.byTooltip('Настройки'));
+      await _pumpUntil(
+        tester,
+        () => _hasText('ОФОРМЛЕНИЕ') && _hasText('Синтетические данные'),
+        reason: 'settings screen',
+      );
+      await _settleRoute(tester);
+      final demoSwitch = find.byType(Switch);
+      expect(demoSwitch, findsOneWidget);
+      expect(tester.widget<Switch>(demoSwitch).value, isFalse);
+
+      await tester.tap(demoSwitch);
+      await _pumpUntil(
+        tester,
+        () => tester.widget<Switch>(find.byType(Switch)).value,
+        reason: 'demo switch on',
+      );
+      expect(await env.db.getSetting('demo_mode'), 'true');
+
+      await tester.tap(find.byType(BackButton).last);
+      await _pumpUntil(
+        tester,
+        () => _hasTextContaining('Демо-режим включён') && _hasText('ДЕМО'),
+        reason: 'demo banner and badge on home',
+      );
+      await _settleRoute(tester);
+      expect(
+        find.textContaining('GPS, IMU и OBD-данные синтезируются'),
+        findsOneWidget,
+      );
+
+      // Turning it back off removes the banner and badge from home.
+      await tester.tap(find.byTooltip('Настройки'));
+      await _pumpUntil(
+        tester,
+        () =>
+            _hasText('Синтетические данные') &&
+            find.byType(Switch).evaluate().isNotEmpty,
+        reason: 'settings again',
+      );
+      await _settleRoute(tester);
+      await tester.tap(find.byType(Switch));
+      await _pumpUntil(
+        tester,
+        () => !tester.widget<Switch>(find.byType(Switch)).value,
+        reason: 'demo switch off',
+      );
+      expect(await env.db.getSetting('demo_mode'), isNull);
+      await tester.tap(find.byType(BackButton).last);
+      await _pumpUntil(
+        tester,
+        () =>
+            _hasText('Drive Recorder') &&
+            !_hasTextContaining('Демо-режим включён'),
+        reason: 'demo banner gone',
+      );
+      await _settleRoute(tester);
+      expect(find.text('ДЕМО'), findsNothing);
+      expect(tester.takeException(), isNull);
+      await _shutdown(tester, env);
+    },
+  );
+
+  testWidgets('bottom navigation opens trips and diagnostics tabs', (
+    tester,
+  ) async {
+    final env = await _boot(tester);
+    await _pumpUntil(
+      tester,
+      () => _hasText('Гараж') && _hasText('BMW 325i E90'),
+      reason: 'seeded home',
+    );
+
+    await tester.tap(find.text('Поездки').last);
+    await _pumpUntil(
+      tester,
+      () => _hasText('ЖУРНАЛ ПОЕЗДОК'),
+      reason: 'trips tab',
+    );
+    expect(_hasText('Поездок пока нет'), isTrue);
+
+    await tester.tap(find.text('Диагностика').last);
+    await _pumpUntil(
+      tester,
+      () => _hasTextContaining('РЕЖИМЫ 01/03/07/0A/02'),
+      reason: 'diagnostics tab',
+    );
+    expect(tester.takeException(), isNull);
+    await _shutdown(tester, env);
   });
 }

@@ -1,0 +1,344 @@
+import 'dart:convert';
+
+import 'package:demyanovsky_garage/core/database/app_database.dart';
+import 'package:demyanovsky_garage/core/obd/demo_obd.dart';
+import 'package:demyanovsky_garage/core/obd/elm327.dart';
+import 'package:demyanovsky_garage/core/obd/obd_session.dart';
+import 'package:demyanovsky_garage/core/obd/pid.dart';
+import 'package:demyanovsky_garage/core/obd/response_parser.dart';
+import 'package:demyanovsky_garage/core/recording/export_service.dart';
+import 'package:demyanovsky_garage/features/diagnostics/diagnostics_cubit.dart';
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:garage_obd_transport/garage_obd_transport.dart';
+
+import 'support/fakes.dart';
+
+Future<void> _waitFor(
+  bool Function() condition, {
+  Duration timeout = const Duration(seconds: 4),
+}) async {
+  final sw = Stopwatch()..start();
+  while (!condition()) {
+    if (sw.elapsed > timeout) fail('condition not met within $timeout');
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
+}
+
+Future<ObdSession> _connectDemo(FakeClock clock) async {
+  final demo = DemoObdResponder(clock: clock);
+  final transport = MockObdTransport(
+    latency: Duration.zero,
+    responder: demo.respond,
+    bondedDevices: const [
+      BondedObdDevice(name: 'OBDII (демо)', address: 'DEMO-OBDII'),
+    ],
+  );
+  final session = ObdSession(transport: transport, clock: clock, demo: true);
+  await session.connect('DEMO-OBDII');
+  return session;
+}
+
+void main() {
+  group('ELM327 safety and init', () {
+    test('read-only whitelist rejects arbitrary, write and clear commands', () {
+      expect(ElmWhitelist.allowsAt('atz'), isTrue);
+      expect(ElmWhitelist.allowsAt('ATSH7E0'), isFalse);
+      expect(ElmWhitelist.allowsAt('ATMA'), isFalse);
+      expect(ElmWhitelist.allowsObd('010C'), isTrue);
+      expect(ElmWhitelist.allowsObd('03'), isTrue);
+      expect(ElmWhitelist.allowsObd('04'), isFalse);
+      expect(ElmWhitelist.allowsObd('0200'), isFalse);
+      expect(ElmWhitelist.allowsObd('2F'), isFalse);
+      expect(ElmWhitelist.allowsObd('010C;04'), isFalse);
+
+      final clock = FakeClock();
+      final client = Elm327Client(
+        transport: MockObdTransport(latency: Duration.zero),
+        clock: clock,
+      );
+      expect(() => client.sendAt('ATSH7E0'), throwsArgumentError);
+      expect(() => client.sendObd('04'), throwsArgumentError);
+      expect(() => client.sendObd('2F'), throwsArgumentError);
+    });
+
+    test(
+      'KWP fallback is bounded and only switches to ATSP5 after a failed probe',
+      () async {
+        var fallbackApplied = false;
+        final transport = MockObdTransport(
+          latency: Duration.zero,
+          bondedDevices: const [
+            BondedObdDevice(name: 'KWP', address: 'KWP-OBD'),
+          ],
+          responder: (cmd) {
+            switch (cmd) {
+              case 'ATZ':
+                return const [MockReply('ELM327 v1.5\r\r>')];
+              case 'ATSP5':
+                fallbackApplied = true;
+                return const [MockReply('OK\r\r>')];
+              case 'ATDP':
+                return const [MockReply('ISO 14230-4 (KWP FAST)\r\r>')];
+              case 'ATDPN':
+                return const [MockReply('A5\r\r>')];
+              case '0100':
+                return fallbackApplied
+                    ? const [MockReply('41 00 BE 3F A8 13\r\r>')]
+                    : const [MockReply('NO DATA\r\r>')];
+              case '0120':
+                return const [MockReply('41 20 80 00 00 01\r\r>')];
+              case '0140':
+                return const [MockReply('41 40 00 00 00 00\r\r>')];
+              default:
+                return cmd.startsWith('AT')
+                    ? const [MockReply('OK\r\r>')]
+                    : const [MockReply('NO DATA\r\r>')];
+            }
+          },
+        );
+        final client = Elm327Client(transport: transport, clock: FakeClock());
+        await transport.connect('KWP-OBD');
+        final init = await client.initialize(kwpFallback: true);
+        expect(init.kwpFallbackUsed, isTrue);
+        expect(init.protocolNumber, 5);
+        expect(init.bus, ObdBus.kwp);
+        expect(
+          init.supportedPids,
+          containsAll([0x01, 0x03, 0x0C, 0x20, 0x21, 0x40]),
+        );
+        expect(client.bus, ObdBus.kwp);
+      },
+    );
+
+    test(
+      'without fallback a failed first probe surfaces as ECU init error',
+      () async {
+        final transport = MockObdTransport(
+          latency: Duration.zero,
+          bondedDevices: const [
+            BondedObdDevice(name: 'KWP', address: 'KWP-OBD'),
+          ],
+          responder: (cmd) {
+            if (cmd == 'ATZ') return const [MockReply('ELM327 v1.5\r\r>')];
+            if (cmd.startsWith('AT')) return const [MockReply('OK\r\r>')];
+            return const [MockReply('NO DATA\r\r>')];
+          },
+        );
+        final session = ObdSession(transport: transport, clock: FakeClock());
+        await expectLater(
+          session.connect('KWP-OBD', kwpFallback: false),
+          throwsA(
+            isA<ObdConnectException>()
+                .having((e) => e.code, 'code', 'no_data')
+                .having((e) => e.stage, 'stage', 'ecu')
+                .having((e) => e.adapterConnected, 'adapterConnected', true),
+          ),
+        );
+        expect(session.isAdapterConnected, isTrue);
+        expect(session.isEcuConnected, isFalse);
+        await session.dispose();
+      },
+    );
+
+    test(
+      'missing reply times out, marks link desynchronised and never hangs',
+      () async {
+        final transport = MockObdTransport(latency: Duration.zero);
+        final client = Elm327Client(transport: transport, clock: FakeClock());
+        await transport.connect('MOCK-OBDII');
+        final sw = Stopwatch()..start();
+        await expectLater(
+          client.sendObd('010C', timeout: const Duration(milliseconds: 80)),
+          throwsA(isA<ElmException>().having((e) => e.code, 'code', 'timeout')),
+        );
+        expect(sw.elapsed, lessThan(const Duration(seconds: 2)));
+        expect(client.isDesynced, isTrue);
+      },
+    );
+
+    test('protocol number parsing handles auto-detected A-prefixed and plain codes', () {
+      expect(parseProtocolNumber('A6'), 6);
+      expect(parseProtocolNumber('A5\n'), 5);
+      expect(parseProtocolNumber('3'), 3);
+      expect(parseProtocolNumber('A0'), 0);
+      expect(parseProtocolNumber(''), isNull);
+      expect(busFromProtocol(6), ObdBus.can11);
+      expect(busFromProtocol(7), ObdBus.can29);
+      expect(busFromProtocol(5), ObdBus.kwp);
+      expect(busFromProtocol(null, hint: 'ISO 14230-4'), ObdBus.kwp);
+    });
+
+    test('raw log export masks VIN and MAC-like tokens', () async {
+      final log = ObdLogBuffer(maxEntries: 2);
+      log.add('tz', 'first', tsUtcMs: 1);
+      log.add('tx', 'ATZ', tsUtcMs: 2);
+      log.add(
+        'rx',
+        'ELM327\r\nVIN WBA00000000000001 MAC AA:BB:CC:DD:EE:FF',
+        tsUtcMs: 3,
+        monoUs: 1500,
+      );
+      expect(log.snapshot, hasLength(2));
+      final text = buildRawLog(log);
+      expect(text, contains('[VIN]'));
+      expect(text, isNot(contains('WBA00000000000001')));
+      expect(text, contains('[MAC]'));
+      expect(text, isNot(contains('AA:BB:CC:DD:EE:FF')));
+      expect(text, contains('1.5ms'));
+      expect(text, contains('masked'));
+      final exported = log.exportText(sensitive: ['elm327']);
+      expect(exported, contains('[скрыто]'));
+      expect(exported, contains(r'\r\n'));
+    });
+  });
+
+  group('ObdSession with explicit demo transport', () {
+    test('demo init, supported metrics, polling and diagnostics', () async {
+      final clock = FakeClock();
+      final session = await _connectDemo(clock);
+      final init = session.initResult!;
+      expect(init.kwpFallbackUsed, isFalse);
+      expect(init.protocolNumber, 5);
+      expect(init.bus, ObdBus.kwp);
+      expect(init.adapterVersion, 'ELM327 V2.1 (DEMO)');
+      expect(
+        init.supportedPids,
+        containsAll([0x0C, 0x0D, 0x05, 0x20, 0x40, 0x5E]),
+      );
+      expect(
+        session.metrics.map((p) => p.pid),
+        containsAll(['010C', '010D', '0105', '0142', '0110', '0111']),
+      );
+      expect(session.isAdapterConnected && session.isEcuConnected, isTrue);
+
+      final readings = <PidReading>[];
+      final sub = session.readings.listen(readings.add);
+      session.startPolling();
+      await _waitFor(
+        () => readings.where((r) => r.status == PidStatus.valid).length >= 6,
+      );
+      final rpm = readings.firstWhere(
+        (r) => r.pid == '010C' && r.status == PidStatus.valid,
+      );
+      expect(rpm.value, isNotNull);
+      expect(rpm.value!, greaterThan(500));
+      expect(rpm.rawHex, isNotNull);
+      expect(rpm.rttMs, isNotNull);
+      final speed = readings.firstWhere(
+        (r) => r.pid == '010D' && r.status == PidStatus.valid,
+      );
+      expect(speed.unit, 'км/ч');
+      expect(session.schedulerSnapshot.stats.length, session.metrics.length);
+      await session.stopPolling();
+      await sub.cancel();
+
+      final snap = await session.readDiagnostics();
+      expect(snap.demo, isTrue);
+      expect(snap.monitor, isNotNull);
+      expect(snap.monitor!.milOn, isFalse);
+      expect(snap.monitor!.dtcCount, 0);
+      expect(snap.storedResult.ok, isTrue);
+      expect(snap.storedResult.codes, isEmpty);
+      expect(snap.pendingResult.codes, isEmpty);
+      expect(snap.permanentResult.codes, isEmpty);
+      expect(snap.vin, 'WBA00000000000001');
+      expect(snap.freezeFrame, isNull);
+      expect(jsonEncode(snap.toJson()), contains('"stored"'));
+      await session.dispose();
+    });
+
+    test(
+      'diagnostics cubit persists scan and DTC events with JSON snapshot',
+      () async {
+        final clock = FakeClock();
+        final demo = DemoObdResponder(clock: clock);
+        final transport = MockObdTransport(
+          latency: Duration.zero,
+          responder: (cmd) {
+            switch (cmd) {
+              case '03':
+                return const [MockReply('43 02 01 33 04 20\r\r>')];
+              case '07':
+                return const [MockReply('47 01 01 70\r\r>')];
+              case '0A':
+                return const [MockReply('4A 01 04 20\r\r>')];
+              default:
+                return demo.respond(cmd);
+            }
+          },
+        );
+        final session = ObdSession(
+          transport: transport,
+          clock: clock,
+          demo: true,
+        );
+        await session.connect('MOCK-OBDII');
+
+        final db = AppDatabase(NativeDatabase.memory());
+        addTearDown(db.close);
+        final vehicleId = await db.insertVehicle(
+          VehiclesCompanion.insert(
+            name: 'Test',
+            make: 'BMW',
+            model: '325i',
+            year: 2005,
+            engine: 'N52',
+            transmission: 'AT',
+            drivetrain: 'RWD',
+            createdAtUtcMs: clock.utcMs,
+          ),
+        );
+        final cubit = DiagnosticsCubit(db);
+        addTearDown(cubit.close);
+        final snap = await cubit.read(session: session, vehicleId: vehicleId);
+        expect(snap, isNotNull);
+        expect(snap!.storedResult.codes.map((d) => d.code), ['P0133', 'P0420']);
+        expect(snap.pendingResult.codes.map((d) => d.code), ['P0170']);
+        expect(snap.permanentResult.codes.map((d) => d.code), ['P0420']);
+        expect(session.isPolling, isTrue);
+        await session.stopPolling();
+        await session.dispose();
+
+        final events = await db.watchDiagnosticEvents(vehicleId).first;
+        expect(events, hasLength(5));
+        expect(
+          events.where((e) => e.kind == 'dtc').map((e) => e.code),
+          containsAll(['P0133', 'P0420', 'P0170']),
+        );
+        final scan = events.firstWhere((e) => e.kind == 'scan');
+        expect(scan.source, 'demo_scan');
+        expect(scan.demo, isTrue);
+        final decoded = jsonDecode(scan.snapshotJson!) as Map<String, dynamic>;
+        expect((decoded['stored'] as Map)['codes'], ['P0133', 'P0420']);
+        expect((decoded['pending'] as Map)['codes'], ['P0170']);
+        expect((decoded['monitor'] as Map)['milOn'], false);
+        expect(scan.description, contains('stored 2, pending 1, permanent 1'));
+      },
+    );
+
+    test(
+      'demo connection without demo flag is impossible through real transport',
+      () async {
+        // Real RFCOMM transport cannot be constructed as a mock fallback; the
+        // plugin's default transport lists no bonded mock device in tests.
+        final transport = MockObdTransport(
+          latency: Duration.zero,
+          bondedDevices: const [],
+        );
+        final session = ObdSession(transport: transport, clock: FakeClock());
+        await expectLater(
+          session.connect('MOCK-OBDII'),
+          throwsA(
+            isA<ObdConnectException>().having(
+              (e) => e.code,
+              'code',
+              'not_bonded',
+            ),
+          ),
+        );
+        await session.dispose();
+      },
+    );
+  });
+}
