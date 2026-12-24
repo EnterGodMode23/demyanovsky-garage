@@ -30,14 +30,16 @@ flutter build apk --debug
 
 ### Результаты последнего прогона
 
-Дата: 24.12.2026. Окружение: Windows, Flutter 3.50.4 / Dart 3.14.4, JDK 21.0.1, Android SDK.
+Дата: 25.12.2026. Окружение: Windows, Flutter 3.50.4 / Dart 3.14.4, JDK 21.0.1, Android SDK.
 
 - `flutter test`: **96 тестов, все прошли** (8 файлов: `obd_parser_test`, `obd_session_test`, `location_test`, `motion_test`, `exporters_test`, `recording_service_test`, `trip_recorder_bloc_test`, `widget_test`).
 - `flutter test` в `packages/garage_obd_transport`: **3 теста, все прошли**.
 - `.\gradlew.bat :garage_obd_transport:testDebugUnitTest` (из `android/`): **BUILD SUCCESSFUL**, Kotlin `RxQueueTest` — 3 теста.
 - `flutter analyze`: **No issues found**.
 - `dart format --output=none --set-exit-if-changed lib test packages/garage_obd_transport/lib`: без изменений.
-- `flutter build apk --debug`: APK собран — `build/app/outputs/flutter-apk/app-debug.apk` (216 547 764 байт, debug-сборка со всеми ABI).
+- `dart run flutter_launcher_icons`: иконки сгенерированы для Android (legacy mipmap + adaptive foreground/background) и iOS (AppIcon.appiconset); размеры, отсутствие alpha у iOS и попадание foreground в safe zone 66 dp проверены.
+- `flutter build apk --debug`: APK собран — `build/app/outputs/flutter-apk/app-debug.apk` (216 550 120 байт, debug-сборка со всеми ABI).
+- `flutter build apk --release`: APK собран — `build/app/outputs/flutter-apk/app-release.apk` (66 591 286 байт, подписан debug-ключом).
 
 Widget-тесты запускают приложение в русской локали на увеличенном viewport; для `widget_test.dart` in-memory БД не закрывается в teardown (см. комментарий в `_shutdown`: `db.close()` в fake-async зоне зависает на отменённых stream-запросах Drift).
 
