@@ -6,7 +6,8 @@ plugins {
 
 android {
     namespace = "dev.demyanovsky.garage"
-    compileSdk = flutter.compileSdkVersion
+    // permission_handler_android compiles against API 37.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
