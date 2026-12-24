@@ -28,7 +28,8 @@ object RecordingServiceChannel : MethodChannel.MethodCallHandler, EventChannel.S
         when (call.method) {
             "start" -> {
                 try {
-                    RecordingService.start(appContext)
+                    val connected = call.argument<Boolean>("connectedDevice") ?: false
+                    RecordingService.start(appContext, connected)
                     result.success(true)
                 } catch (e: Exception) {
                     result.error("start_failed", e.message, null)

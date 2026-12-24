@@ -22,8 +22,9 @@ class AndroidRecordingBackground implements RecordingBackground {
           if (event is Map) {
             final type = event['type'];
             if (type == 'stop') return 'stop';
-            if (type == 'error')
+            if (type == 'error') {
               return 'error:${event['code'] ?? 'foreground_error'}:${event['message'] ?? ''}';
+            }
           }
           return 'event:$event';
         })
@@ -85,8 +86,9 @@ class FakeRecordingBackground implements RecordingBackground {
   Future<bool> start({bool connectedDevice = false}) async {
     startCalls++;
     lastConnectedDevice = connectedDevice;
-    if (failStart)
+    if (failStart) {
       throw PlatformException(code: 'start_failed', message: 'test failure');
+    }
     return startResult;
   }
 

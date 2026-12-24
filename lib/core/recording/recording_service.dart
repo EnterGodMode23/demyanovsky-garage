@@ -99,8 +99,9 @@ class RecordingSnapshot {
 
   bool get isActive =>
       phase == RecordingPhase.recording || phase == RecordingPhase.stopping;
+  // movingMs is milliseconds; speed needs seconds.
   double get movingAvgSpeedKmh =>
-      movingMs <= 0 ? 0 : distanceM / movingMs * 3.6;
+      movingMs <= 0 ? 0 : distanceM / (movingMs / 1000) * 3.6;
 }
 
 /// Single writer for recorded trips. High-frequency GPS, IMU and OBD streams
@@ -139,7 +140,6 @@ class RecordingService {
   int? _tripId;
   int? _vehicleId;
   int? _startedAtUtcMs;
-  int _startedAtMonoUs = 0;
   bool _demo = false;
   int _tickCount = 0;
 
@@ -170,9 +170,6 @@ class RecordingService {
   bool _gpsSpeedFromGps = false;
   double? _gpsAccuracyM;
   int _lastGpsAtUtcMs = 0;
-  int _lastGpsAtMonoUs = 0;
-  int _lastGpsAcceptedAtUtcMs = 0;
-  int _lastGpsAcceptedAtMonoUs = 0;
   String? _gpsError;
   int _gpsRejected = 0;
 
@@ -187,9 +184,6 @@ class RecordingService {
   double? _minLong;
   double? _maxLatAbs;
   double? _maxMag;
-  bool _liveHasRaw = false;
-  bool _liveHasLinear = false;
-  bool _liveHasGyro = false;
 
   // Background / diagnostics
   bool _backgroundActive = false;
@@ -215,6 +209,7 @@ class RecordingService {
     if (event == 'stop') {
       if (!_stopRequests.isClosed) _stopRequests.add(null);
     } else if (event.startsWith('error:')) {
+      _backgroundActive = false;
       _backgroundWarning =
           'Фоновая служба сообщила об ошибке: ${event.substring(6)}';
       _emit();
@@ -223,7 +218,6 @@ class RecordingService {
 
   RecordingSnapshot _buildSnapshot() {
     final nowUtc = clock.nowUtcMs();
-    final nowMono = clock.nowMonoUs();
     final elapsed = _startedAtUtcMs == null
         ? 0
         : clock.nowUtcMs() - _startedAtUtcMs!;
@@ -357,7 +351,6 @@ class RecordingService {
       _tripId = tripId;
       _vehicleId = vehicleId;
       _startedAtUtcMs = nowUtc;
-      _startedAtMonoUs = nowMono;
       _demo = demo;
       _gpsFilter.reset();
       _pendingLocations.clear();
@@ -382,9 +375,6 @@ class RecordingService {
       _gpsSpeedFromGps = false;
       _gpsAccuracyM = null;
       _lastGpsAtUtcMs = 0;
-      _lastGpsAtMonoUs = 0;
-      _lastGpsAcceptedAtUtcMs = 0;
-      _lastGpsAcceptedAtMonoUs = 0;
       _gpsError = null;
       _gpsRejected = 0;
       _lastMotionAtUtcMs = 0;
@@ -397,9 +387,6 @@ class RecordingService {
       _minLong = null;
       _maxLatAbs = null;
       _maxMag = null;
-      _liveHasRaw = false;
-      _liveHasLinear = false;
-      _liveHasGyro = false;
       _backgroundActive = false;
       _backgroundWarning = null;
       _storageError = null;
@@ -545,9 +532,6 @@ class RecordingService {
     _gpsSpeedMps = fix.speedMps;
     _gpsSpeedFromGps = fix.speedFromGps && fix.speedMps != null;
     _lastGpsAtUtcMs = now;
-    _lastGpsAtMonoUs = mono;
-    _lastGpsAcceptedAtUtcMs = fix.tsUtcMs;
-    _lastGpsAcceptedAtMonoUs = mono;
     if (prev != null && result.segment != prevSegment) {
       _gapCount++;
     }
@@ -592,9 +576,6 @@ class RecordingService {
     }
     _lastMotionAtUtcMs = clock.nowUtcMs();
     _lastMotionCalibrated = calibratedNow;
-    _liveHasRaw = processed.rawAccel != null;
-    _liveHasLinear = processed.linearAccel != null;
-    _liveHasGyro = processed.gyro != null;
     _liveMag = live.magnitudeG.isFinite ? live.magnitudeG : null;
     if (calibratedNow && live.longitudinalG != null) {
       _liveLong = live.longitudinalG;
@@ -705,14 +686,18 @@ class RecordingService {
     final pMin = peaks.minLongitudinalG;
     final pLat = peaks.maxLateralAbsG;
     final pMag = peaks.maxMagnitudeG;
-    if (pMax != null)
+    if (pMax != null) {
       _maxLong = _maxLong == null ? pMax : math.max(_maxLong!, pMax);
-    if (pMin != null)
+    }
+    if (pMin != null) {
       _minLong = _minLong == null ? pMin : math.min(_minLong!, pMin);
-    if (pLat != null)
+    }
+    if (pLat != null) {
       _maxLatAbs = _maxLatAbs == null ? pLat : math.max(_maxLatAbs!, pLat);
-    if (pMag != null)
+    }
+    if (pMag != null) {
       _maxMag = _maxMag == null ? pMag : math.max(_maxMag!, pMag);
+    }
   }
 
   /// Connects/disconnects the optional OBD source without affecting GPS/IMU
@@ -739,8 +724,9 @@ class RecordingService {
   void _onObdReading(PidReading reading) {
     if (_phase != RecordingPhase.recording || _tripId == null) return;
     final value = reading.value;
-    if (reading.status != PidStatus.valid || value == null || !value.isFinite)
+    if (reading.status != PidStatus.valid || value == null || !value.isFinite) {
       return;
+    }
     final session = _obdSession;
     if (session == null) return;
     final entry = ObdSamplesCompanion.insert(
@@ -762,8 +748,9 @@ class RecordingService {
       _storageError = 'buffer_overflow_obd';
     }
     _hasObd = true;
-    if (reading.pid == '010D' && value > _maxObdKmh && value < 400)
+    if (reading.pid == '010D' && value > _maxObdKmh && value < 400) {
       _maxObdKmh = value;
+    }
     // Snapshot notifications stay on the 2 Hz timer, not per PID reading.
   }
 
@@ -771,8 +758,10 @@ class RecordingService {
     final id = _tripId;
     if (id == null) return;
     final knownMs = _movingMs + _stoppedMs;
-    final avg = knownMs > 0 ? _distanceM / knownMs * 3.6 : 0.0;
-    final movingAvg = _movingMs > 0 ? _distanceM / _movingMs * 3.6 : 0.0;
+    final avg = knownMs > 0 ? _distanceM / (knownMs / 1000) * 3.6 : 0.0;
+    final movingAvg = _movingMs > 0
+        ? _distanceM / (_movingMs / 1000) * 3.6
+        : 0.0;
     final now = clock.nowUtcMs();
     try {
       await db.updateTrip(

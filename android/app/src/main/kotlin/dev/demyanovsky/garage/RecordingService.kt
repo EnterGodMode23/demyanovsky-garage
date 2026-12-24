@@ -1,5 +1,6 @@
 package dev.demyanovsky.garage
 
+import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -7,6 +8,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
@@ -29,7 +31,9 @@ class RecordingService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_START -> startRecordingForeground()
+            ACTION_START -> startRecordingForeground(
+                intent.getBooleanExtra(EXTRA_CONNECTED_DEVICE, false),
+            )
             ACTION_STOP -> stopRecording()
             ACTION_STOP_FROM_NOTIFICATION -> {
                 RecordingServiceChannel.emitEvent(mapOf("type" to "stop"))
@@ -41,13 +45,19 @@ class RecordingService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun startRecordingForeground() {
+    private fun startRecordingForeground(connectedDevice: Boolean) {
         if (isRunning) return
         val notification = buildNotification()
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 var types = ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
-                types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+                // Android 14 checks the runtime prerequisites of every type
+                // passed here. Only request CONNECTED_DEVICE when an OBD session
+                // is attached and BLUETOOTH_CONNECT is actually granted, so a
+                // GPS-only trip never fails on a missing Nearby-devices grant.
+                if (connectedDevice && hasBluetoothConnect()) {
+                    types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+                }
                 startForeground(NOTIFICATION_ID, notification, types)
             } else {
                 startForeground(NOTIFICATION_ID, notification)
@@ -64,6 +74,12 @@ class RecordingService : Service() {
             )
             stopSelf()
         }
+    }
+
+    private fun hasBluetoothConnect(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
+        return checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) ==
+            PackageManager.PERMISSION_GRANTED
     }
 
     private fun stopRecording() {
@@ -152,11 +168,14 @@ class RecordingService : Service() {
         const val ACTION_START = "dev.demyanovsky.garage.recording.START"
         const val ACTION_STOP = "dev.demyanovsky.garage.recording.STOP"
         const val ACTION_STOP_FROM_NOTIFICATION = "dev.demyanovsky.garage.recording.STOP_FROM_NOTIFICATION"
+        const val EXTRA_CONNECTED_DEVICE = "connectedDevice"
         @Volatile var isRunning: Boolean = false
             private set
 
-        fun start(context: Context) {
-            val intent = Intent(context, RecordingService::class.java).setAction(ACTION_START)
+        fun start(context: Context, connectedDevice: Boolean = false) {
+            val intent = Intent(context, RecordingService::class.java)
+                .setAction(ACTION_START)
+                .putExtra(EXTRA_CONNECTED_DEVICE, connectedDevice)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 context.startForegroundService(intent)
             } else {
