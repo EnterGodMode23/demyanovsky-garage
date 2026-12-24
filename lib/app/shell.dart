@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,13 +7,57 @@ import '../features/recording/trip_recorder_bloc.dart';
 import '../features/settings/settings_cubit.dart';
 import '../l10n/generated/app_localizations.dart';
 
-class ShellScaffold extends StatelessWidget {
+class ShellScaffold extends StatefulWidget {
   const ShellScaffold({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 
   @override
+  State<ShellScaffold> createState() => _ShellScaffoldState();
+}
+
+class _ShellScaffoldState extends State<ShellScaffold> {
+  static const _exitWindow = Duration(seconds: 2);
+  DateTime? _lastBackAt;
+
+  StatefulNavigationShell get navigationShell => widget.navigationShell;
+
+  void _handleBack() {
+    if (navigationShell.currentIndex != 0) {
+      _lastBackAt = null;
+      navigationShell.goBranch(0);
+      return;
+    }
+    final now = DateTime.now();
+    final last = _lastBackAt;
+    if (last != null && now.difference(last) <= _exitWindow) {
+      _lastBackAt = null;
+      SystemNavigator.pop();
+      return;
+    }
+    _lastBackAt = now;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text('Нажмите «Назад» ещё раз, чтобы выйти'),
+        duration: _exitWindow,
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    return PopScope<void>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _handleBack();
+      },
+      child: _buildScaffold(context),
+    );
+  }
+
+  Widget _buildScaffold(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       body: navigationShell,

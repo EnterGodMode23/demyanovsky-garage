@@ -10,6 +10,7 @@ import 'package:demyanovsky_garage/core/recording/recording_service.dart';
 import 'package:demyanovsky_garage/features/connection/obd_connection_bloc.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:garage_obd_transport/garage_obd_transport.dart';
 import 'package:material_ui/material_ui.dart';
@@ -343,4 +344,56 @@ void main() {
       await _shutdown(tester, env);
     },
   );
+
+  testWidgets('back on another tab returns home, double back exits app', (
+    tester,
+  ) async {
+    final env = await _boot(tester);
+    await _pumpUntil(
+      tester,
+      () => _hasText('Гараж') && _hasText('BMW 325i E90'),
+      reason: 'seeded home',
+    );
+
+    final platformCalls = <MethodCall>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        platformCalls.add(call);
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    bool exitCalled() =>
+        platformCalls.any((c) => c.method == 'SystemNavigator.pop');
+
+    await tester.tap(find.text('Поездки').last);
+    await _pumpUntil(
+      tester,
+      () => _hasText('ЖУРНАЛ ПОЕЗДОК'),
+      reason: 'trips tab',
+    );
+    await tester.binding.handlePopRoute();
+    await _pumpUntil(
+      tester,
+      () => _hasText('BMW 325i E90'),
+      reason: 'back returns to garage tab',
+    );
+    expect(exitCalled(), isFalse);
+
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(_hasText('Нажмите «Назад» ещё раз, чтобы выйти'), isTrue);
+    expect(exitCalled(), isFalse);
+
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(exitCalled(), isTrue);
+    await _shutdown(tester, env);
+  });
 }
