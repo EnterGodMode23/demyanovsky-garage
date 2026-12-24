@@ -68,7 +68,7 @@ docs/           architecture, obd_protocol, vehicle_profile, testing, roadmap
 |---|---|
 | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | трек поездки, текущая позиция для парковки; без него запись недоступна (кроме demo) |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION`, `FOREGROUND_SERVICE_CONNECTED_DEVICE`, `POST_NOTIFICATIONS`, `WAKE_LOCK` | фоновая запись с уведомлением и кнопкой «Завершить» |
-| `BLUETOOTH`/`BLUETOOTH_ADMIN` (до Android 12), `BLUETOOTH_CONNECT` (Android 12+) | Classic RFCOMM и список сопряжённых ELM327 |
+| `BLUETOOTH`/`BLUETOOTH_ADMIN` (до Android 12), `BLUETOOTH_CONNECT` (Android 12+, запрашивается при открытии «Живой телеметрии») | Classic RFCOMM и список сопряжённых ELM327 |
 | Камера/галерея (через `image_picker`) | опциональное фото к парковке |
 | `INTERNET` | загрузка тайлов OpenStreetMap во встроенной карте; без сети карта показывает трек/маркеры без подложки, остальные функции работают офлайн |
 
