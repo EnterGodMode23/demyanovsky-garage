@@ -33,15 +33,11 @@ class _EngineeringScreenState extends State<EngineeringScreen> {
         file,
         subject: 'OBD raw log (masked)',
         text:
-            'РЎС‹СЂРѕР№ Р»РѕРі OBD (VIN Рё MAC Р·Р°РјР°СЃРєРёСЂРѕРІР°РЅС‹): ${buildRawLog(log).split('\n').length} СЃС‚СЂРѕРє',
+            'Сырой лог OBD (VIN и MAC замаскированы): ${buildRawLog(log).split('\n').length} строк',
       );
     } catch (e) {
       messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            'РќРµ СѓРґР°Р»РѕСЃСЊ РїРѕРґРµР»РёС‚СЊСЃСЏ Р»РѕРіРѕРј: $e',
-          ),
-        ),
+        SnackBar(content: Text('Не удалось поделиться логом: $e')),
       );
     } finally {
       if (mounted) setState(() => _sharing = false);
@@ -58,10 +54,10 @@ class _EngineeringScreenState extends State<EngineeringScreen> {
     final supported = conn.supportedPids.toList()..sort();
     return Scaffold(
       appBar: AppBar(
-        title: const Text('РРЅР¶РµРЅРµСЂРЅС‹Р№ СЌРєСЂР°РЅ'),
+        title: const Text('Инженерный экран'),
         actions: [
           IconButton(
-            tooltip: 'РћР±РЅРѕРІРёС‚СЊ Р»РѕРі',
+            tooltip: 'Обновить лог',
             onPressed: () => setState(() {}),
             icon: const Icon(Icons.refresh),
           ),
@@ -72,7 +68,7 @@ class _EngineeringScreenState extends State<EngineeringScreen> {
         children: [
           const InfoBanner(
             icon: Icons.lock_outline,
-            message: 'РўРѕР»СЊРєРѕ С‡С‚РµРЅРёРµ. РџСЂРёР»РѕР¶РµРЅРёРµ РЅРµ РѕС‚РїСЂР°РІР»СЏРµС‚ РєРѕРјР°РЅРґС‹ Р·Р°РїРёСЃРё/СЃР±СЂРѕСЃР° РІ Р­Р‘РЈ. РџРµСЂРµРґ РѕС‚РїСЂР°РІРєРѕР№ Р»РѕРіР° VIN-РїРѕРґРѕР±РЅС‹Рµ СЃС‚СЂРѕРєРё Рё MAC-Р°РґСЂРµСЃР° РјР°СЃРєРёСЂСѓСЋС‚СЃСЏ.',
+            message: 'Только чтение. Приложение не отправляет команды записи/сброса в ЭБУ. Перед отправкой лога VIN-подобные строки и MAC-адреса маскируются.',
           ),
           const SizedBox(height: 12),
           AppCard(
@@ -83,7 +79,7 @@ class _EngineeringScreenState extends State<EngineeringScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        'РЎРµСЃСЃРёСЏ Р°РґР°РїС‚РµСЂР°',
+                        'Сессия адаптера',
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                     ),
@@ -92,60 +88,55 @@ class _EngineeringScreenState extends State<EngineeringScreen> {
                 ),
                 const SizedBox(height: 8),
                 KeyValueRow(
-                  label: 'РЎС‚Р°С‚СѓСЃ',
-                  value: conn.isConnected
-                      ? 'РїРѕРґРєР»СЋС‡С‘РЅ'
-                      : conn.status.name,
+                  label: 'Статус',
+                  value: conn.isConnected ? 'подключён' : conn.status.name,
                 ),
                 KeyValueRow(
-                  label: 'РЈСЃС‚СЂРѕР№СЃС‚РІРѕ',
-                  value: conn.adapterName ?? 'вЂ”',
+                  label: 'Устройство',
+                  value: conn.adapterName ?? '—',
                 ),
-                KeyValueRow(label: 'РђРґСЂРµСЃ', value: conn.address ?? 'вЂ”'),
+                KeyValueRow(label: 'Адрес', value: conn.address ?? '—'),
                 KeyValueRow(
-                  label: 'Р’РµСЂСЃРёСЏ Р°РґР°РїС‚РµСЂР°',
-                  value: conn.adapterVersion ?? 'вЂ”',
-                ),
-                KeyValueRow(
-                  label: 'РџСЂРѕС‚РѕРєРѕР»',
-                  value: conn.protocolDescription ?? 'вЂ”',
+                  label: 'Версия адаптера',
+                  value: conn.adapterVersion ?? '—',
                 ),
                 KeyValueRow(
-                  label: 'РљРѕРґ РїСЂРѕС‚РѕРєРѕР»Р°',
-                  value: conn.protocolCodeRaw ?? 'вЂ”',
+                  label: 'Протокол',
+                  value: conn.protocolDescription ?? '—',
                 ),
                 KeyValueRow(
-                  label: 'РќРѕРјРµСЂ РїСЂРѕС‚РѕРєРѕР»Р°',
-                  value: conn.protocolNumber?.toString() ?? 'вЂ”',
+                  label: 'Код протокола',
+                  value: conn.protocolCodeRaw ?? '—',
+                ),
+                KeyValueRow(
+                  label: 'Номер протокола',
+                  value: conn.protocolNumber?.toString() ?? '—',
                 ),
                 KeyValueRow(
                   label: 'KWP fallback (ATSP5)',
-                  value: conn.kwpFallbackUsed ? 'РґР°' : 'РЅРµС‚',
+                  value: conn.kwpFallbackUsed ? 'да' : 'нет',
                 ),
                 KeyValueRow(
-                  label: 'РџРѕРїС‹С‚РѕРє РїРµСЂРµРїРѕРґРєР»СЋС‡РµРЅРёСЏ',
+                  label: 'Попыток переподключения',
                   value: '${conn.reconnectAttempt}',
                 ),
                 KeyValueRow(
-                  label: 'РћС€РёР±РѕРє РїР»Р°РЅРёСЂРѕРІС‰РёРєР°',
+                  label: 'Ошибок планировщика',
                   value:
-                      '${telemetry.totalErrors} В· РґРµРіСЂР°РґР°С†РёСЏ ${telemetry.degradeLevel}',
+                      '${telemetry.totalErrors} · деградация ${telemetry.degradeLevel}',
                 ),
                 KeyValueRow(
-                  label: 'РЎРѕС…СЂР°РЅС‘РЅРЅС‹С… Р·Р°РїРёСЃРµР№ Р»РѕРіР°',
-                  value:
-                      '${log.maxEntries} РјР°РєСЃ В· ${entries.length} СЃРµР№С‡Р°СЃ',
+                  label: 'Сохранённых записей лога',
+                  value: '${log.maxEntries} макс · ${entries.length} сейчас',
                 ),
               ],
             ),
           ),
-          const SectionHeader(
-            title: 'РџРѕРґРґРµСЂР¶РёРІР°РµРјС‹Рµ PID (mode 01)',
-          ),
+          const SectionHeader(title: 'Поддерживаемые PID (mode 01)'),
           if (supported.isEmpty)
             const InfoBanner(
               icon: Icons.info_outline,
-              message: 'Р‘РёС‚РѕРІР°СЏ РјР°СЃРєР° PID РїРѕСЏРІРёС‚СЃСЏ РїРѕСЃР»Рµ РїРѕРґРєР»СЋС‡РµРЅРёСЏ Рё РёРЅРёС†РёР°Р»РёР·Р°С†РёРё Р°РґР°РїС‚РµСЂР°.',
+              message: 'Битовая маска PID появится после подключения и инициализации адаптера.',
             )
           else
             AppCard(
@@ -172,7 +163,7 @@ class _EngineeringScreenState extends State<EngineeringScreen> {
               ),
             ),
           if (telemetry.stats.isNotEmpty) ...[
-            const SectionHeader(title: 'РЎС‚Р°С‚РёСЃС‚РёРєР° РѕРїСЂРѕСЃР° PID'),
+            const SectionHeader(title: 'Статистика опроса PID'),
             for (final s in telemetry.stats) ...[
               AppCard(
                 padding: const EdgeInsets.all(12),
@@ -183,15 +174,15 @@ class _EngineeringScreenState extends State<EngineeringScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            '${s.pid} В· ${s.name}',
+                            '${s.pid} · ${s.name}',
                             style: Theme.of(context).textTheme.titleSmall
                                 ?.copyWith(fontWeight: FontWeight.w700),
                           ),
                         ),
                         StatusPill(
                           label: telemetry.actualHz[s.pid] != null
-                              ? '${telemetry.actualHz[s.pid]!.toStringAsFixed(2)} Р“С†'
-                              : 'вЂ”',
+                              ? '${telemetry.actualHz[s.pid]!.toStringAsFixed(2)} Гц'
+                              : '—',
                           color: scheme.primary,
                           dense: true,
                         ),
@@ -199,7 +190,7 @@ class _EngineeringScreenState extends State<EngineeringScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'РїРѕРїС‹С‚РѕРє ${s.attempts} В· РІР°Р»РёРґРЅРѕ ${s.valid} В· РЅРµРґРѕСЃС‚СѓРїРЅРѕ ${s.unavailable} В· РѕС€РёР±РѕРє ${s.invalid} В· С‚Р°Р№РјР°СѓС‚РѕРІ ${s.timeouts} В· СЃСЂ. RTT ${s.avgRttMs.toStringAsFixed(0)} РјСЃ В· РїРѕСЃР». СЃС‚Р°С‚СѓСЃ ${s.lastStatus}',
+                      'попыток ${s.attempts} · валидно ${s.valid} · недоступно ${s.unavailable} · ошибок ${s.invalid} · таймаутов ${s.timeouts} · ср. RTT ${s.avgRttMs.toStringAsFixed(0)} мс · посл. статус ${s.lastStatus}',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: scheme.onSurfaceVariant,
                         height: 1.35,
@@ -212,7 +203,7 @@ class _EngineeringScreenState extends State<EngineeringScreen> {
             ],
           ],
           SectionHeader(
-            title: 'РЎС‹СЂРѕР№ Р»РѕРі ELM327',
+            title: 'Сырой лог ELM327',
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -224,9 +215,7 @@ class _EngineeringScreenState extends State<EngineeringScreen> {
                         : Icons.visibility_outlined,
                     size: 17,
                   ),
-                  label: Text(
-                    _showTxRx ? 'РЎРєСЂС‹С‚СЊ TX/RX' : 'РџРѕРєР°Р·Р°С‚СЊ TX/RX',
-                  ),
+                  label: Text(_showTxRx ? 'Скрыть TX/RX' : 'Показать TX/RX'),
                 ),
                 TextButton.icon(
                   onPressed: _sharing || entries.isEmpty ? null : _exportLog,
@@ -237,7 +226,7 @@ class _EngineeringScreenState extends State<EngineeringScreen> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.ios_share, size: 17),
-                  label: const Text('Р­РєСЃРїРѕСЂС‚'),
+                  label: const Text('Экспорт'),
                 ),
               ],
             ),
@@ -245,7 +234,7 @@ class _EngineeringScreenState extends State<EngineeringScreen> {
           if (entries.isEmpty)
             const InfoBanner(
               icon: Icons.terminal,
-              message: 'Р›РѕРі РїСѓСЃС‚: РїРѕРґРєР»СЋС‡РёС‚Рµ Р°РґР°РїС‚РµСЂ РёР»Рё РІС‹РїРѕР»РЅРёС‚Рµ РґРёР°РіРЅРѕСЃС‚РёРєСѓ, С‡С‚РѕР±С‹ СѓРІРёРґРµС‚СЊ РѕР±РјРµРЅ РєРѕРјР°РЅРґР°РјРё ELM327.',
+              message: 'Лог пуст: подключите адаптер или выполните диагностику, чтобы увидеть обмен командами ELM327.',
             )
           else
             AppCard(
@@ -309,7 +298,7 @@ class _EngineeringScreenState extends State<EngineeringScreen> {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(
-                'РџРѕРєР°Р·Р°РЅС‹ РїРѕСЃР»РµРґРЅРёРµ 160 РёР· ${entries.length} Р·Р°РїРёСЃРµР№. РџРѕР»РЅС‹Р№ Р»РѕРі РґРѕСЃС‚СѓРїРµРЅ РІ СЌРєСЃРїРѕСЂС‚Рµ.',
+                'Показаны последние 160 из ${entries.length} записей. Полный лог доступен в экспорте.',
                 style: Theme.of(context).textTheme.bodySmall
                     ?.copyWith(color: scheme.onSurfaceVariant),
               ),
