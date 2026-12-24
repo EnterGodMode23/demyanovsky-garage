@@ -32,12 +32,12 @@ flutter build apk --debug
 
 Дата: 24.12.2026. Окружение: Windows, Flutter 3.50.4 / Dart 3.14.4, JDK 21.0.1, Android SDK.
 
-- `flutter test`: **95 тестов, все прошли** (8 файлов: `obd_parser_test`, `obd_session_test`, `location_test`, `motion_test`, `exporters_test`, `recording_service_test`, `trip_recorder_bloc_test`, `widget_test`).
+- `flutter test`: **96 тестов, все прошли** (8 файлов: `obd_parser_test`, `obd_session_test`, `location_test`, `motion_test`, `exporters_test`, `recording_service_test`, `trip_recorder_bloc_test`, `widget_test`).
 - `flutter test` в `packages/garage_obd_transport`: **3 теста, все прошли**.
 - `.\gradlew.bat :garage_obd_transport:testDebugUnitTest` (из `android/`): **BUILD SUCCESSFUL**, Kotlin `RxQueueTest` — 3 теста.
 - `flutter analyze`: **No issues found**.
 - `dart format --output=none --set-exit-if-changed lib test packages/garage_obd_transport/lib`: без изменений.
-- `flutter build apk --debug`: APK собран — `build/app/outputs/flutter-apk/app-debug.apk` (216 548 049 байт, debug-сборка со всеми ABI).
+- `flutter build apk --debug`: APK собран — `build/app/outputs/flutter-apk/app-debug.apk` (216 547 764 байт, debug-сборка со всеми ABI).
 
 Widget-тесты запускают приложение в русской локали на увеличенном viewport; для `widget_test.dart` in-memory БД не закрывается в teardown (см. комментарий в `_shutdown`: `db.close()` в fake-async зоне зависает на отменённых stream-запросах Drift).
 
@@ -46,7 +46,7 @@ Widget-тесты запускают приложение в русской ло
 Выполнять стоя или с пассажиром; не отвлекаться на телефон за рулём.
 
 1. Установить `app-debug.apk` (`adb install -r ...`).
-2. Первый запуск: проверить главную, профиль BMW, отсутствие фиктивных данных; переключить тему; выдать разрешения на геолокацию и уведомления.
+2. Первый запуск: проверить главную, профиль BMW, отсутствие фиктивных данных; переключить тему; выдать разрешения на геолокацию и уведомления. Кнопка «Назад» с вкладок «Поездки»/«Диагностика» возвращает на «Гараж»; на главной первый «Назад» показывает подсказку, второй в течение 2 с закрывает приложение (без самопроизвольного сворачивания).
 3. **Парковка**: нажать «Зафиксировать место парковки», проверить точность/время/координаты; сохранить заметку; перезапустить приложение — парковка и заметка на месте; «Копировать» даёт `lat, lon`; «В картах» открывает внешнее приложение/HTTPS; «Поделиться» работает; при отказе в геолокации показывается ошибка с действием.
 4. **Demo-режим**: включить в настройках, увидеть бейдж/баннер, записать демо-поездку, проверить, что GPX/CSV/поездка помечены как демо; выключить.
 5. **Drive Recorder без OBD**: старт, движение/поворот/торможение, экран выключен 5–10 минут, затем остановка из уведомления и отдельно кнопкой в приложении. Проверить: трек без скачков и «паутины» на стоянке; графики скорости/ускорений; калибровку IMU (положить телефон горизонтально, выбрать направление «вперёд»); корректные сегменты при потере GPS; сохранение после перезапуска.
