@@ -108,7 +108,7 @@ Future<void> _waitFor(
   }
 }
 
-Future<ObdSession> _demoSession(FakeClock clock) async {
+Future<ObdSession> _demoSession(FakeClock clock, {bool demo = true}) async {
   final responder = DemoObdResponder(clock: clock);
   final transport = MockObdTransport(
     latency: Duration.zero,
@@ -120,14 +120,50 @@ Future<ObdSession> _demoSession(FakeClock clock) async {
   final session = ObdSession(
     transport: transport,
     clock: clock,
-    source: 'demo_obd',
-    demo: true,
+    source: demo ? 'demo_obd' : 'obd',
+    demo: demo,
   );
   await session.connect('DEMO-OBDII');
   return session;
 }
 
 void main() {
+  test('a rejected location does not refresh old speed', () async {
+    final e = await _env();
+    await e.service.start(vehicleId: e.vehicleId, demo: false);
+    e.location.emit(_fix(e.clock.utcMs));
+    await _waitFor(() => e.service.currentSnapshot.gpsHasFix);
+    e.clock.advance(const Duration(seconds: 8));
+    e.location.emit(_fix(e.clock.utcMs, accuracy: 500));
+    await _waitFor(() => e.service.currentSnapshot.gpsRejectedCount == 1);
+    expect(e.service.currentSnapshot.gpsHasFix, isFalse);
+    expect(e.service.currentSnapshot.gpsSpeedKmh, isNull);
+  });
+
+  test('a failed final update preserves previously saved GPS', () async {
+    final e = await _env();
+    final id = await e.service.start(vehicleId: e.vehicleId, demo: false);
+    await e.db.customStatement(
+      "CREATE TRIGGER reject_completion BEFORE UPDATE ON trips "
+      "WHEN NEW.status = 'completed' BEGIN SELECT RAISE(FAIL, 'test'); END",
+    );
+    e.location.emit(_fix(e.clock.utcMs));
+    await _waitFor(() => e.service.currentSnapshot.gpsHasFix);
+    await expectLater(
+      e.service.stop(),
+      throwsA(
+        isA<RecordingException>().having(
+          (error) => error.code,
+          'code',
+          'finalize_failed',
+        ),
+      ),
+    );
+    expect(e.service.currentSnapshot.phase, RecordingPhase.idle);
+    expect((await e.db.trip(id))!.status, 'recording');
+    expect(await e.db.locationSamplesFor(id), hasLength(1));
+  });
+
   group('RecordingService start/stop', () {
     test(
       'start is refused without location permission for real recording',
@@ -524,7 +560,7 @@ void main() {
           await Future<void>.delayed(Duration.zero);
         }
 
-        final session = await _demoSession(e.clock);
+        final session = await _demoSession(e.clock, demo: false);
         addTearDown(() async {
           await session.stopPolling();
           await session.dispose();
@@ -576,7 +612,7 @@ void main() {
         expect(motion.single.calibrated, isTrue);
         final obd = await e.db.obdSamplesFor(id);
         expect(obd, isNotEmpty);
-        expect(obd.every((r) => r.demo && r.source == 'demo_obd'), isTrue);
+        expect(obd.every((r) => !r.demo && r.source == 'obd'), isTrue);
         expect(obd.map((r) => r.pid), contains('010D'));
         expect(obd.every((r) => r.quality == 'valid'), isTrue);
         expect(e.service.currentSnapshot.obdBound, isTrue);

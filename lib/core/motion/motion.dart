@@ -508,6 +508,6 @@ abstract class MotionSource {
   Stream<MotionFrame> get frames;
   Stream<List<double>> get rawAccel;
   bool get isRunning;
-  void start({bool demo = false});
+  Future<void> start({bool demo = false});
   Future<void> stop();
 }

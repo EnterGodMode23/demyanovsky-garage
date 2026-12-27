@@ -217,7 +217,11 @@ class _LiveDashboardScreenState extends State<LiveDashboardScreen>
                       message: 'Адаптер подключён, ожидаем первые валидные ответы ЭБУ. Опрос идёт последовательно с адаптивными интервалами.',
                     );
                   }
-                  return _TelemetryBody(state: telemetry, demo: demo);
+                  return _TelemetryBody(
+                    state: telemetry,
+                    demo: demo,
+                    supportedPids: conn.supportedPids,
+                  );
                 },
               ),
             ],
@@ -570,10 +574,27 @@ class _InfoRow extends StatelessWidget {
 }
 
 class _TelemetryBody extends StatelessWidget {
-  const _TelemetryBody({required this.state, required this.demo});
+  const _TelemetryBody({
+    required this.state,
+    required this.demo,
+    required this.supportedPids,
+  });
 
   final TelemetryState state;
   final bool demo;
+  final Set<int> supportedPids;
+
+  String? _caption(PidReading? reading, int pid) {
+    return switch (reading?.status) {
+      PidStatus.valid => null,
+      PidStatus.stale => 'устарело',
+      PidStatus.invalid => 'ошибка ответа',
+      PidStatus.unavailable => 'нет ответа',
+      PidStatus.unsupported => 'не поддерживается',
+      null =>
+        supportedPids.contains(pid) ? 'ожидаем ответ' : 'ЭБУ не заявил PID',
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -647,6 +668,7 @@ class _TelemetryBody extends StatelessWidget {
                     ? '${(coolant!.value ?? 0).round()}'
                     : '—',
                 unit: '°C',
+                caption: _caption(coolant, 0x05),
                 icon: Icons.thermostat,
                 accent: coolant?.hasValue == true && (coolant!.value ?? 0) > 105
                     ? const Color(0xFFFF6B6B)
@@ -661,6 +683,7 @@ class _TelemetryBody extends StatelessWidget {
                     ? (voltage!.value ?? 0).toStringAsFixed(1)
                     : '—',
                 unit: 'В',
+                caption: _caption(voltage, 0x42),
                 icon: Icons.bolt,
                 accent:
                     voltage?.hasValue == true && (voltage!.value ?? 14) < 12.2
@@ -844,6 +867,7 @@ class _HistoryChart extends StatelessWidget {
           SizedBox(
             height: 150,
             child: LineChart(
+              duration: Duration.zero,
               LineChartData(
                 minX: 0,
                 maxX: maxX <= 0 ? 1 : maxX,

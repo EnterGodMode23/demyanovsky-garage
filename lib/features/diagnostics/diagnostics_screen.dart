@@ -257,6 +257,8 @@ class _ScanResult extends StatelessWidget {
     final stored = snapshot.storedResult;
     final pending = snapshot.pendingResult;
     final permanent = snapshot.permanentResult;
+    final partial =
+        !stored.ok || !pending.ok || !permanent.ok || monitor == null;
     final total =
         stored.codes.length + pending.codes.length + permanent.codes.length;
     return Column(
@@ -266,7 +268,9 @@ class _ScanResult extends StatelessWidget {
           padding: const EdgeInsets.all(18),
           borderColor: total > 0 || monitor?.milOn == true
               ? scheme.error.withValues(alpha: 0.5)
-              : const Color(0xFF4ED6A0).withValues(alpha: 0.4),
+              : (partial ? scheme.outline : const Color(0xFF4ED6A0)).withValues(
+                  alpha: 0.4,
+                ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -275,7 +279,9 @@ class _ScanResult extends StatelessWidget {
                   Icon(
                     total > 0 || monitor?.milOn == true
                         ? Icons.warning_amber_rounded
-                        : Icons.verified_outlined,
+                        : (partial
+                              ? Icons.info_outline
+                              : Icons.verified_outlined),
                     color: total > 0 || monitor?.milOn == true
                         ? scheme.error
                         : const Color(0xFF4ED6A0),
@@ -284,7 +290,9 @@ class _ScanResult extends StatelessWidget {
                   Expanded(
                     child: Text(
                       total == 0
-                          ? 'Кодов неисправностей не найдено'
+                          ? (partial
+                                ? 'Диагностика выполнена частично'
+                                : 'Кодов неисправностей не найдено')
                           : 'Найдено кодов: $total',
                       style: Theme.of(context).textTheme.titleMedium
                           ?.copyWith(fontWeight: FontWeight.w700),
@@ -449,7 +457,12 @@ class _DtcSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SectionHeader(title: title),
-        if (!result.ok)
+        if (result.error == 'service_not_supported')
+          const InfoBanner(
+            icon: Icons.info_outline,
+            message: 'ЭБУ сообщил, что этот режим не поддерживается.',
+          )
+        else if (!result.ok)
           InfoBanner(
             color: scheme.error,
             icon: Icons.error_outline,

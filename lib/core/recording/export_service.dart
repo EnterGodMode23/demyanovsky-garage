@@ -15,6 +15,23 @@ class ExportService {
 
   final Future<Directory> Function() _rootDir;
 
+  Future<void> deleteLocalFiles() async {
+    final root = await _rootDir();
+    for (final name in ['exports', 'parking_photos']) {
+      final path = p.join(root.path, name);
+      switch (await FileSystemEntity.type(path, followLinks: false)) {
+        case FileSystemEntityType.directory:
+          await Directory(path).delete(recursive: true);
+        case FileSystemEntityType.link:
+          await Link(path).delete();
+        case FileSystemEntityType.file:
+          await File(path).delete();
+        default:
+          break;
+      }
+    }
+  }
+
   Future<Directory> _exportsDir() async {
     final root = await _rootDir();
     final dir = Directory(p.join(root.path, 'exports'));
@@ -94,8 +111,7 @@ class ExportService {
   }
 }
 
-/// Formats the current raw log with timestamps, masking VIN-like tokens and
-/// MAC addresses so a log can be shared without leaking identifiers.
+/// Formats the current raw log with timestamps and masks MAC addresses.
 String buildRawLog(ObdLogBuffer log, {int limit = 600}) {
   final entries = log.snapshot;
   final start = entries.length > limit ? entries.length - limit : 0;
@@ -113,13 +129,12 @@ String buildRawLog(ObdLogBuffer log, {int limit = 600}) {
   return b.toString();
 }
 
-final _vinLike = RegExp(r'(?<![A-Za-z0-9])[A-HJ-NPR-Z0-9]{17}(?![A-Za-z0-9])');
 final _macLike = RegExp(
   r'(?<![0-9A-Fa-f])(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}(?![0-9A-Fa-f])',
 );
 
 String maskSensitive(String input) {
-  return input.replaceAll(_vinLike, '[VIN]').replaceAll(_macLike, '[MAC]');
+  return input.replaceAll(_macLike, '[MAC]');
 }
 
 String buildBackupFileSummary(File f) =>

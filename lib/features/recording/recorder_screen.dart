@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/dependencies.dart';
+import '../../core/database/app_database.dart';
 import '../../core/motion/motion.dart';
 import '../../core/recording/recording_service.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -106,8 +107,7 @@ class RecorderScreen extends StatelessWidget {
                     ),
                   ),
                   TripRecorderStatus.completed => _CompletedPanel(
-                    tripId: recorder.completedTripId,
-                    snapshot: snap,
+                    trip: recorder.completedTrip!,
                     onOpen: () {
                       final id = recorder.completedTripId;
                       if (id != null) {
@@ -612,49 +612,51 @@ class _RecordingPanel extends StatelessWidget {
 
 class _CompletedPanel extends StatelessWidget {
   const _CompletedPanel({
-    required this.tripId,
-    required this.snapshot,
+    required this.trip,
     required this.onOpen,
     required this.onDone,
   });
 
-  final int? tripId;
-  final RecordingSnapshot? snapshot;
+  final Trip trip;
   final VoidCallback onOpen;
   final VoidCallback onDone;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final s = snapshot;
+    final partial = trip.status == 'interrupted';
+    final color = partial ? scheme.error : scheme.primary;
     return AppCard(
-      borderColor: scheme.primary.withValues(alpha: 0.5),
+      borderColor: color.withValues(alpha: 0.5),
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(Icons.check_circle, color: scheme.primary),
+              Icon(
+                partial ? Icons.warning_amber : Icons.check_circle,
+                color: color,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Поездка сохранена${tripId != null ? ' · #$tripId' : ''}',
+                  '${partial ? 'Поездка сохранена частично' : 'Поездка сохранена'} · #${trip.id}',
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
-              if (s?.demo == true) const DemoBadge(),
+              if (trip.demo) const DemoBadge(),
             ],
           ),
           const SizedBox(height: 12),
           Text(
-            '${formatKmFromMeters(s?.distanceM ?? 0, digits: 2)} км · ${formatDurationMs(s?.elapsedMs ?? 0)} · макс. ${formatKmh(s?.gpsSpeedKmh)} км/ч (текущая скорость)',
+            '${formatKmFromMeters(trip.distanceM, digits: 2)} км · ${formatDurationMs((trip.endedAtUtcMs ?? trip.updatedAtUtcMs) - trip.startedAtUtcMs)} · макс. ${formatKmh(trip.maxGpsSpeedKmh)} км/ч (GPS)',
             style: Theme.of(context).textTheme.bodyMedium
                 ?.copyWith(color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: 6),
           Text(
-            'Точек GPS: ${s?.locationCount ?? 0} · разрывов: ${s?.gapCount ?? 0} · батчей IMU: ${s?.motionBatchCount ?? 0} · OBD отсчётов: ${s?.obdSampleCount ?? 0}',
+            'Точек GPS: ${trip.locationCount} · разрывов: ${trip.gapCount} · батчей IMU: ${trip.motionBatchCount} · OBD отсчётов: ${trip.obdSampleCount}',
             style: Theme.of(context).textTheme.bodySmall
                 ?.copyWith(color: scheme.onSurfaceVariant),
           ),
@@ -663,7 +665,7 @@ class _CompletedPanel extends StatelessWidget {
             children: [
               Expanded(
                 child: FilledButton(
-                  onPressed: tripId == null ? null : onOpen,
+                  onPressed: onOpen,
                   child: const Text('Открыть поездку'),
                 ),
               ),
@@ -749,7 +751,7 @@ class _CalibrationSheetState extends State<_CalibrationSheet> {
     // start a temporary one for calibration and stop it when leaving.
     final recording = _deps.recording.isRecording;
     if (!recording) {
-      _deps.motion.start(demo: widget.demo);
+      unawaited(_deps.motion.start(demo: widget.demo));
     }
     _rawSub = _deps.motion.rawAccel.listen((v) {
       if (!mounted) return;

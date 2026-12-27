@@ -414,7 +414,7 @@ class RecordingService {
               }
             },
           );
-      motion.start(demo: demo);
+      await motion.start(demo: demo);
       _emit();
 
       try {
@@ -474,7 +474,6 @@ class RecordingService {
   void _onLocation(LocationFix raw) {
     if (_phase != RecordingPhase.recording || _tripId == null) return;
     final now = clock.nowUtcMs();
-    _lastGpsAtUtcMs = now;
     final prev = _gpsFilter.lastAccepted;
     final prevSegment = _gpsFilter.segment;
     final result = _gpsFilter.add(raw, nowUtcMs: now);
@@ -728,7 +727,11 @@ class RecordingService {
       return;
     }
     final session = _obdSession;
-    if (session == null) return;
+    if (session == null ||
+        session.demo != _demo ||
+        (session.vehicleId != null && session.vehicleId != _vehicleId)) {
+      return;
+    }
     final entry = ObdSamplesCompanion.insert(
       tripId: _tripId!,
       tsUtcMs: reading.tsUtcMs,
@@ -791,6 +794,7 @@ class RecordingService {
       );
     } catch (_) {
       _storageError = 'trip_write_failed';
+      if (finalWrite) rethrow;
     }
     // obdSampleCount is tracked on flush below; updated separately because the
     // count increments only when rows are actually committed.
@@ -800,15 +804,22 @@ class RecordingService {
     if (_phase == RecordingPhase.idle) return Future.value(null);
     final existing = _stopFuture;
     if (existing != null) return existing;
-    final future = _finishStop('completed');
+    final future = _finishStop();
     _stopFuture = future;
-    future.whenComplete(() {
+    void clearStop() {
       if (identical(_stopFuture, future)) _stopFuture = null;
-    });
+    }
+
+    unawaited(
+      future.then<void>(
+        (_) => clearStop(),
+        onError: (Object _, StackTrace _) => clearStop(),
+      ),
+    );
     return future;
   }
 
-  Future<Trip?> _finishStop(String finalStatus) async {
+  Future<Trip?> _finishStop() async {
     final tripId = _tripId;
     if (tripId == null) {
       _phase = RecordingPhase.idle;
@@ -842,21 +853,23 @@ class RecordingService {
       await _flushLocation();
       await _flushMotion(force: true);
       await _flushObd();
-      await _updateTripRow(status: finalStatus, finalWrite: true);
+      await _updateTripRow(
+        status: _storageError == null ? 'completed' : 'interrupted',
+        finalWrite: true,
+      );
+      final trip = await db.trip(tripId);
+      if (trip == null || trip.status == 'recording') {
+        throw StateError('Trip final status was not saved');
+      }
+      return trip;
     } catch (_) {
-      _storageError = 'finalize_failed';
-      try {
-        await _updateTripRow(status: finalStatus, finalWrite: true);
-      } catch (_) {}
+      throw const RecordingException(
+        'finalize_failed',
+        'Не удалось сохранить итог поездки. Записанные данные останутся в истории.',
+      );
+    } finally {
+      _resetAfterStop();
     }
-    Trip? trip;
-    try {
-      trip = await db.trip(tripId);
-    } catch (_) {
-      trip = null;
-    }
-    _resetAfterStop();
-    return trip;
   }
 
   void _resetAfterStop() {

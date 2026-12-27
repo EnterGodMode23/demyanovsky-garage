@@ -504,7 +504,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   // Maintenance of local data
-  Future<void> wipeUserData() async {
+  Future<void> wipeUserData({bool keepSeedFlag = false}) async {
     await transaction(() async {
       await delete(attachments).go();
       await delete(parkingLocations).go();
@@ -519,6 +519,7 @@ class AppDatabase extends _$AppDatabase {
       await delete(vehicleComponents).go();
       await delete(vehicles).go();
       await delete(appSettings).go();
+      if (keepSeedFlag) await setSetting('profile_seeded', '1');
     });
   }
 
@@ -616,11 +617,6 @@ class AppDatabase extends _$AppDatabase {
       (update(parkingLocations)..where((t) => t.id.equals(id))).write(
         ParkingLocationsCompanion(note: Value(note)),
       );
-
-  Future<void> wipeUserDataKeepingSeedFlag() async {
-    await wipeUserData();
-    await setSetting('profile_seeded', '1');
-  }
 
   Future<void> setParkingPhoto(
     int parkingId,

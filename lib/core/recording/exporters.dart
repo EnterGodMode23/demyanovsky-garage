@@ -11,7 +11,7 @@ String buildGpx({required Trip trip, required List<LocationSample> samples}) {
   final b = StringBuffer()
     ..writeln('<?xml version="1.0" encoding="UTF-8"?>')
     ..writeln(
-      '<gpx version="1.1" creator="Demyanovsky Garage" xmlns="http://www.topografix.com/GPX/1/1">',
+      '<gpx version="1.1" creator="Demyanovsky Garage" xmlns="http://www.topografix.com/GPX/1/1" xmlns:garage="urn:demyanovsky:garage:gpx:1">',
     )
     ..writeln('  <metadata>')
     ..writeln('    <name>${_xml('Поездка #${trip.id}')}</name>')
@@ -40,16 +40,19 @@ String buildGpx({required Trip trip, required List<LocationSample> samples}) {
       b.writeln(
         '        <time>${DateTime.fromMillisecondsSinceEpoch(s.tsUtcMs, isUtc: true).toIso8601String()}</time>',
       );
+      b.write('        <extensions>');
       if (s.headingDeg != null) {
-        b.writeln(
-          '        <course>${s.headingDeg!.toStringAsFixed(1)}</course>',
+        b.write(
+          '<garage:course>${s.headingDeg!.toStringAsFixed(1)}</garage:course>',
         );
       }
       if (s.speedMps != null) {
-        b.writeln('        <speed>${s.speedMps!.toStringAsFixed(2)}</speed>');
+        b.write(
+          '<garage:speed>${s.speedMps!.toStringAsFixed(2)}</garage:speed>',
+        );
       }
       b.writeln(
-        '        <extensions><accuracy>${s.accuracyM.toStringAsFixed(2)}</accuracy><segment>${s.segment}</segment></extensions>',
+        '<garage:accuracy>${s.accuracyM.toStringAsFixed(2)}</garage:accuracy><garage:segment>${s.segment}</garage:segment></extensions>',
       );
       b.writeln('      </trkpt>');
     }

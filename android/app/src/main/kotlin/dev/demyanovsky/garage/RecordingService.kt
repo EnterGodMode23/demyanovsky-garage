@@ -21,6 +21,7 @@ import android.os.PowerManager
  */
 class RecordingService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
+    private var connectedDeviceForeground = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -46,7 +47,8 @@ class RecordingService : Service() {
     }
 
     private fun startRecordingForeground(connectedDevice: Boolean) {
-        if (isRunning) return
+        val upgrade = connectedDevice && hasBluetoothConnect() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+        if (isRunning && (!upgrade || connectedDeviceForeground)) return
         val notification = buildNotification()
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -55,13 +57,15 @@ class RecordingService : Service() {
                 // passed here. Only request CONNECTED_DEVICE when an OBD session
                 // is attached and BLUETOOTH_CONNECT is actually granted, so a
                 // GPS-only trip never fails on a missing Nearby-devices grant.
-                if (connectedDevice && hasBluetoothConnect()) {
+                if (upgrade) {
                     types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
                 }
                 startForeground(NOTIFICATION_ID, notification, types)
+                connectedDeviceForeground = upgrade
             } else {
                 startForeground(NOTIFICATION_ID, notification)
             }
+            if (isRunning) return
             isRunning = true
             val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
             wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "demyanovsky_garage:recording").apply {
@@ -98,6 +102,7 @@ class RecordingService : Service() {
 
     override fun onDestroy() {
         isRunning = false
+        connectedDeviceForeground = false
         try {
             wakeLock?.let { if (it.isHeld) it.release() }
         } catch (_: Exception) {

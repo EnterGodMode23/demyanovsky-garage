@@ -19,11 +19,13 @@ class ParsedObdResponse {
     this.error,
     this.noData = false,
     this.message,
+    this.negativeResponseCode,
   });
   final List<ObdFrame> frames;
   final String? error;
   final bool noData;
   final String? message;
+  final int? negativeResponseCode;
 
   bool get ok => error == null && frames.isNotEmpty;
   ObdFrame? get first => frames.isEmpty ? null : frames.first;
@@ -56,6 +58,7 @@ class ObdResponseParser {
     final errors = <String>[];
     var noData = false;
     var echoMatched = false;
+    int? negativeResponseCode;
     final canAccum = <String, _CanAccumulator>{};
 
     void emitPayload(String payloadHex, String rawLine, {String? ecu}) {
@@ -66,6 +69,9 @@ class ObdResponseParser {
       final payload = _hexToBytes(payloadHex);
       if (payload.isEmpty) return;
       if (payload[0] == 0x7F) {
+        if (payload.length >= 3 && payload[1] + 0x40 == expected) {
+          negativeResponseCode ??= payload[2];
+        }
         errors.add('negative_response');
         return;
       }
@@ -229,6 +235,7 @@ class ObdResponseParser {
         error: errors.first,
         noData: noData,
         message: errors.join(', '),
+        negativeResponseCode: negativeResponseCode,
       );
     }
     if (frames.isEmpty) {

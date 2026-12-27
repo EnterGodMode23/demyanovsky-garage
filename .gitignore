@@ -32,6 +32,12 @@ migrate_working_dir/
 .pub/
 /build/
 /coverage/
+*.gpx
+trip_*_telemetry.csv
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.apk
 
 # Symbolication related
 app.*.symbols

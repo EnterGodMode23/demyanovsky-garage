@@ -105,6 +105,7 @@ class ObdSession {
     required this.clock,
     this.source = 'obd',
     this.demo = false,
+    this.vehicleId,
     ObdLogBuffer? log,
   }) : log = log ?? ObdLogBuffer();
 
@@ -113,6 +114,7 @@ class ObdSession {
   final String source;
   final bool demo;
   final ObdLogBuffer log;
+  final int? vehicleId;
 
   final _readings = StreamController<PidReading>.broadcast();
   final _stats = StreamController<ObdSchedulerSnapshot>.broadcast();
@@ -499,9 +501,15 @@ class ObdSession {
       try {
         final ex = await client.sendObd(command, timeout: timeout);
         if (!ex.parsed.ok) {
+          final nrc = ex.parsed.negativeResponseCode;
           return DtcReadResult(
             codes: const [],
-            error: ex.parsed.error ?? 'no_response',
+            error: switch (nrc) {
+              0x11 => 'service_not_supported',
+              int() =>
+                'negative_response_${nrc.toRadixString(16).padLeft(2, '0')}',
+              null => ex.parsed.error ?? 'no_response',
+            },
           );
         }
         final codes = decodeDtcFrames(ex.parsed.frames);

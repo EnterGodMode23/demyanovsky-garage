@@ -36,6 +36,7 @@ class DeviceMotionSource implements MotionSource {
   bool _gyroFailed = false;
   bool _demo = false;
   bool _running = false;
+  Future<void> _lifecycle = Future.value();
   int _demoStartUs = 0;
   int _tick = 0;
 
@@ -53,9 +54,9 @@ class DeviceMotionSource implements MotionSource {
   bool get hasGyroSensor => !_gyroFailed && (_lastGyro != null || _demo);
 
   @override
-  void start({bool demo = false}) {
+  Future<void> start({bool demo = false}) => _serialize(() async {
     if (_running && _demo == demo) return;
-    unawaited(stop());
+    await _stop();
     _demo = demo;
     _running = true;
     _demoStartUs = _clock.nowMonoUs();
@@ -115,6 +116,15 @@ class DeviceMotionSource implements MotionSource {
     }
 
     _timer = Timer.periodic(const Duration(milliseconds: 40), (_) => _onTick());
+  });
+
+  Future<void> _serialize(Future<void> Function() operation) {
+    final result = _lifecycle.then((_) => operation());
+    _lifecycle = result.then<void>(
+      (_) {},
+      onError: (Object _, StackTrace _) {},
+    );
+    return result;
   }
 
   void _onTick() {
@@ -168,7 +178,9 @@ class DeviceMotionSource implements MotionSource {
   }
 
   @override
-  Future<void> stop() async {
+  Future<void> stop() => _serialize(_stop);
+
+  Future<void> _stop() async {
     _running = false;
     _timer?.cancel();
     _timer = null;
@@ -201,7 +213,7 @@ class ReplayMotionSource implements MotionSource {
   bool get isRunning => _running;
 
   @override
-  void start({bool demo = false}) {
+  Future<void> start({bool demo = false}) async {
     _running = true;
     for (final f in _framesToEmit) {
       _frames.add(f);

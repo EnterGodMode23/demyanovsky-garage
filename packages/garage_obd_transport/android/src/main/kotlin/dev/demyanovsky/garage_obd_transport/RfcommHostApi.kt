@@ -223,9 +223,9 @@ internal class RfcommHostApi(
         result
     }
 
-    override suspend fun read(timeoutMs: Long): ReadResult {
+    override suspend fun read(timeoutMs: Long): ReadResult = withContext(Dispatchers.IO) {
         val item = queue.poll(timeoutMs.coerceIn(20, 2000))
-        return when (item) {
+        when (item) {
             is RxItem.Data -> ReadResult(item.bytes, false, null)
             is RxItem.Closed -> ReadResult(ByteArray(0), true, item.errorCode)
             null -> ReadResult(ByteArray(0), false, null)

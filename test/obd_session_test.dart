@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:demyanovsky_garage/core/database/app_database.dart';
 import 'package:demyanovsky_garage/core/obd/demo_obd.dart';
 import 'package:demyanovsky_garage/core/obd/elm327.dart';
+import 'package:demyanovsky_garage/core/obd/obd_scheduler.dart';
 import 'package:demyanovsky_garage/core/obd/obd_session.dart';
 import 'package:demyanovsky_garage/core/obd/pid.dart';
 import 'package:demyanovsky_garage/core/obd/response_parser.dart';
@@ -40,6 +42,58 @@ Future<ObdSession> _connectDemo(FakeClock clock) async {
 }
 
 void main() {
+  test('slow OBD polling continues to read the less frequent PIDs', () async {
+    final clock = FakeClock();
+    const pids = [
+      PidRegistry.rpm,
+      PidRegistry.speed,
+      PidRegistry.coolant,
+      PidRegistry.voltage,
+      PidRegistry.load,
+      PidRegistry.stftB1,
+    ];
+    final completed = Completer<void>();
+    final readings = <String>[];
+    final scheduler = ObdScheduler(
+      pids: pids,
+      clock: clock,
+      wait: (duration) async => clock.advance(duration),
+      execute: (pid) async {
+        clock.advance(const Duration(milliseconds: 254));
+        return PidReading(
+          pid: pid.pid,
+          name: pid.name,
+          unit: pid.unit,
+          value: 1,
+          status: PidStatus.valid,
+          tsUtcMs: clock.nowUtcMs(),
+          monoUs: clock.nowMonoUs(),
+          source: 'obd',
+        );
+      },
+      onReading: (reading) {
+        readings.add(reading.pid);
+        if (clock.nowMonoUs() >= 20 * Duration.microsecondsPerSecond &&
+            !completed.isCompleted) {
+          completed.complete();
+        }
+      },
+    );
+    addTearDown(scheduler.stop);
+    scheduler.start();
+    await completed.future;
+    await scheduler.stop();
+
+    expect(readings.take(pids.length), pids.map((pid) => pid.pid));
+    for (final pid in pids) {
+      expect(
+        readings.where((reading) => reading == pid.pid).length,
+        greaterThan(1),
+        reason: 'repeat polling for ${pid.pid}',
+      );
+    }
+  });
+
   group('ELM327 safety and init', () {
     test('read-only whitelist rejects arbitrary, write and clear commands', () {
       expect(ElmWhitelist.allowsAt('atz'), isTrue);
@@ -172,7 +226,7 @@ void main() {
       expect(busFromProtocol(null, hint: 'ISO 14230-4'), ObdBus.kwp);
     });
 
-    test('raw log export masks VIN and MAC-like tokens', () async {
+    test('raw log export preserves VIN and masks MAC addresses', () async {
       final log = ObdLogBuffer(maxEntries: 2);
       log.add('tz', 'first', tsUtcMs: 1);
       log.add('tx', 'ATZ', tsUtcMs: 2);
@@ -184,8 +238,7 @@ void main() {
       );
       expect(log.snapshot, hasLength(2));
       final text = buildRawLog(log);
-      expect(text, contains('[VIN]'));
-      expect(text, isNot(contains('WBA00000000000001')));
+      expect(text, contains('WBA00000000000001'));
       expect(text, contains('[MAC]'));
       expect(text, isNot(contains('AA:BB:CC:DD:EE:FF')));
       expect(text, contains('1.5ms'));
@@ -246,6 +299,8 @@ void main() {
       expect(snap.pendingResult.codes, isEmpty);
       expect(snap.permanentResult.codes, isEmpty);
       expect(snap.vin, 'WBA00000000000001');
+      final rawLog = buildRawLog(session.log);
+      expect(rawLog, contains('49020157424130'));
       expect(snap.freezeFrame, isNull);
       expect(jsonEncode(snap.toJson()), contains('"stored"'));
       await session.dispose();

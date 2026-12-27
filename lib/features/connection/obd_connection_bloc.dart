@@ -193,12 +193,14 @@ class ObdConnectionBloc extends Bloc<Object, ObdConnectionState> {
           ? DemoObdResponder(clock: clock).transport()
           : RfcommObdTransport());
 
-  ObdSession _createSession(bool demo) {
+  ObdSession _createSession(ConnectRequested request) {
+    final demo = request.demo;
     return ObdSession(
       transport: _newTransport(demo),
       clock: clock,
       source: demo ? 'demo_obd' : 'obd',
       demo: demo,
+      vehicleId: request.vehicleId,
       log: _log,
     );
   }
@@ -232,7 +234,7 @@ class ObdConnectionBloc extends Bloc<Object, ObdConnectionState> {
           errorMessage: null,
         ),
       );
-      final session = _createSession(event.demo);
+      final session = _createSession(event);
       _session = session;
       onSessionChanged?.call(session);
       _listenFailures(session, gen);
@@ -408,7 +410,7 @@ class ObdConnectionBloc extends Bloc<Object, ObdConnectionState> {
           onSessionChanged?.call(null);
           await old.dispose();
         }
-        final session = _createSession(request.demo);
+        final session = _createSession(request);
         _session = session;
         onSessionChanged?.call(session);
         _listenFailures(session, gen);

@@ -7,6 +7,7 @@ import '../../core/recording/export_service.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../shared/widgets.dart';
 import '../garage/garage_cubit.dart';
+import '../recording/trip_recorder_bloc.dart';
 import '../settings/settings_cubit.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -22,7 +23,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String? _backupSummary;
 
   Future<void> _backup() async {
-    if (_backupBusy) return;
+    if (_backupBusy || _wipeBusy) return;
     setState(() {
       _backupBusy = true;
       _backupSummary = null;
@@ -50,14 +51,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _wipe() async {
-    if (_wipeBusy) return;
+    if (_wipeBusy || _backupBusy) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Сбросить все данные?'),
         content: const Text(
           'Будут безвозвратно удалены профили автомобилей, пробег, узлы, поездки, GPS-треки, IMU-батчи, OBD-отсчёты, диагностика, парковки, фото и настройки. '
-          'Резервную копию можно сделать заранее. Действие необратимо.',
+          'Локальные экспорты и копии тоже удалятся. Передайте резервную копию в другое приложение заранее. Действие необратимо.',
         ),
         actions: [
           TextButton(
@@ -76,11 +77,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
     if (confirmed != true || !mounted) return;
+    final recorder = context.read<TripRecorderBloc>().state;
+    if (recorder.isActive || recorder.isBusy || _backupBusy || _wipeBusy) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Сначала завершите запись или создание копии.'),
+        ),
+      );
+      return;
+    }
     setState(() => _wipeBusy = true);
     final deps = context.read<AppDependencies>();
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await deps.db.wipeUserDataKeepingSeedFlag();
+      await deps.exports.deleteLocalFiles();
+      await deps.db.wipeUserData(keepSeedFlag: true);
       if (mounted) {
         setState(() {
           _wipeBusy = false;

@@ -88,6 +88,7 @@ class ObdScheduler {
   bool _running = false;
   bool _loopActive = false;
   Completer<void>? _done;
+  late int _startedAtMs;
   int _degradeLevel = 0;
   int _consecutiveErrors = 0;
   int _consecutiveGood = 0;
@@ -115,6 +116,7 @@ class ObdScheduler {
   void start() {
     if (_running) return;
     _running = true;
+    _startedAtMs = _nowMs();
     _done = Completer<void>();
     _loop();
   }
@@ -184,13 +186,15 @@ class ObdScheduler {
     _Due? best;
     for (final p in _pids) {
       if (p.priority > maxPriority) continue;
-      final intervals = (p.interval.inMilliseconds * scale).round();
+      final intervalMs = (p.interval.inMilliseconds * scale).round();
       final last = _lastAttempt[p.pid];
-      final wait = last == null ? 0 : (last + intervals - nowMs);
-      if (best == null || wait < best.waitMs) {
-        best = _Due(p, wait < 0 ? 0 : wait);
-      } else if (wait == best.waitMs) {
-        if (p.priority < best.pid.priority) best = _Due(p, wait < 0 ? 0 : wait);
+      // The first request is due at startup. Keep overdue deadlines ordered.
+      final dueAt = last == null ? _startedAtMs : last + intervalMs;
+      final wait = dueAt - nowMs;
+      if (best == null ||
+          wait < best.waitMs ||
+          (wait == best.waitMs && p.priority < best.pid.priority)) {
+        best = _Due(p, wait);
       }
     }
     return best;

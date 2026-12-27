@@ -43,7 +43,7 @@ class ObdLogBuffer {
 
   void clear() => _entries.clear();
 
-  /// Text export masks adapter addresses and VIN-like values by default.
+  /// Text export masks adapter addresses by default.
   String exportText({
     List<String> sensitive = const [],
     bool maskPersonal = true,
@@ -65,8 +65,6 @@ class ObdLogBuffer {
           RegExp(r'([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}'),
           '[MAC]',
         );
-        // Plain 17-char VIN candidates, never part of a hex dump.
-        text = text.replaceAll(RegExp(r'\b[A-HJ-NPR-Z0-9]{17}\b'), '[VIN]');
       }
       final time = DateTime.fromMillisecondsSinceEpoch(
         e.tsUtcMs,

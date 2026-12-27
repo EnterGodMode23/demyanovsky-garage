@@ -1,10 +1,34 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:demyanovsky_garage/core/motion/motion.dart';
+import 'package:demyanovsky_garage/core/motion/motion_service.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sensors_plus/sensors_plus.dart';
 
 const _g = standardGravity;
+
+class _Sensors extends SensorsPlatform {
+  final raw = StreamController<AccelerometerEvent>.broadcast();
+  final linear = StreamController<UserAccelerometerEvent>.broadcast();
+  final gyro = StreamController<GyroscopeEvent>.broadcast();
+
+  @override
+  Stream<AccelerometerEvent> accelerometerEventStream({
+    Duration samplingPeriod = SensorInterval.normalInterval,
+  }) => raw.stream;
+
+  @override
+  Stream<UserAccelerometerEvent> userAccelerometerEventStream({
+    Duration samplingPeriod = SensorInterval.normalInterval,
+  }) => linear.stream;
+
+  @override
+  Stream<GyroscopeEvent> gyroscopeEventStream({
+    Duration samplingPeriod = SensorInterval.normalInterval,
+  }) => gyro.stream;
+}
 
 MotionCalibration _cal({
   ForwardDirection direction = ForwardDirection.right,
@@ -39,6 +63,31 @@ MotionBatchData _batch(
 );
 
 void main() {
+  test('device IMU owns all three subscriptions through restart', () async {
+    final original = SensorsPlatform.instance;
+    final sensors = _Sensors();
+    SensorsPlatform.instance = sensors;
+    final motion = DeviceMotionSource();
+    addTearDown(() async {
+      await motion.stop();
+      SensorsPlatform.instance = original;
+      await sensors.raw.close();
+      await sensors.linear.close();
+      await sensors.gyro.close();
+    });
+
+    await motion.start();
+    expect(sensors.raw.hasListener, isTrue);
+    expect(sensors.linear.hasListener, isTrue);
+    expect(sensors.gyro.hasListener, isTrue);
+
+    await Future.wait([motion.stop(), motion.start(), motion.stop()]);
+    expect(motion.isRunning, isFalse);
+    expect(sensors.raw.hasListener, isFalse);
+    expect(sensors.linear.hasListener, isFalse);
+    expect(sensors.gyro.hasListener, isFalse);
+  });
+
   group('MotionCalibrationCollector', () {
     List<List<double>> flat([
       int n = 20,

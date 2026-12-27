@@ -115,7 +115,7 @@ class FakeMotionSource implements MotionSource {
   bool get isRunning => _running;
 
   @override
-  void start({bool demo = false}) {
+  Future<void> start({bool demo = false}) async {
     startCalls++;
     lastDemo = demo;
     _running = true;

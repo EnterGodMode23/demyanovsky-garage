@@ -168,6 +168,11 @@ class _TripBody extends StatelessWidget {
       ..sort((a, b) => a.tsUtcMs.compareTo(b.tsUtcMs));
     final hasImuLinear = data.motionBatches.any((b) => b.hasLinear);
     final calibrated = data.motionBatches.any((b) => b.calibrated);
+    final gpsIncomplete =
+        accepted.isEmpty ||
+        trip.gapCount > 0 ||
+        accepted.first.tsUtcMs - trip.startedAtUtcMs > 6000 ||
+        end - accepted.last.tsUtcMs > 6000;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
       children: [
@@ -178,8 +183,13 @@ class _TripBody extends StatelessWidget {
               color: scheme.error,
               icon: Icons.warning_amber_rounded,
               message:
-                  'Поездка была прервана системой (${trip.error ?? 'session_interrupted'}). Сохранены только данные, записанные до прерывания; трек и графики могут быть неполными.',
+                  'Поездка сохранена частично (${trip.error ?? 'session_interrupted'}). Трек и графики могут быть неполными.',
             ),
+          ),
+        if (gpsIncomplete)
+          InfoBanner(
+            icon: Icons.gps_off,
+            message: accepted.isEmpty ? 'GPS-точки отсутствуют.' : 'Трек GPS неполный. Дистанция рассчитана по сохранённым участкам.',
           ),
         AppCard(
           padding: const EdgeInsets.all(18),

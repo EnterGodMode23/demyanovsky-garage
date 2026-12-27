@@ -172,9 +172,14 @@ void main() {
         expect(gpx.indexOf('2023-11-14T22:13:21.000Z'), greaterThan(firstSeg));
         expect(gpx.indexOf('2023-11-14T22:13:23.000Z'), greaterThan(close));
         expect(gpx, contains('<ele>150.00</ele>'));
-        expect(gpx, contains('<course>90.0</course>'));
-        expect(gpx, contains('<speed>10.00</speed>'));
-        expect(gpx, contains('<accuracy>4.50</accuracy><segment>1</segment>'));
+        expect(gpx, contains('<garage:course>90.0</garage:course>'));
+        expect(gpx, contains('<garage:speed>10.00</garage:speed>'));
+        expect(
+          gpx,
+          contains(
+            '<garage:accuracy>4.50</garage:accuracy><garage:segment>1</garage:segment>',
+          ),
+        );
         final firstPoint = gpx.indexOf('<trkpt');
         final secondPoint = gpx.indexOf('<trkpt', firstPoint + 1);
         expect(
@@ -183,8 +188,8 @@ void main() {
         );
         // Point without speed/heading/altitude omits those elements.
         final lastPoint = gpx.substring(gpx.lastIndexOf('<trkpt'));
-        expect(lastPoint, isNot(contains('<speed>')));
-        expect(lastPoint, isNot(contains('<course>')));
+        expect(lastPoint, isNot(contains('<garage:speed>')));
+        expect(lastPoint, isNot(contains('<garage:course>')));
         expect(lastPoint, isNot(contains('<ele>')));
       },
     );
@@ -346,12 +351,6 @@ void main() {
   });
 
   group('maskSensitive', () {
-    test('masks VIN-like tokens and keeps short words', () {
-      expect(maskSensitive('VIN WBA00000000000001 end'), 'VIN [VIN] end');
-      expect(maskSensitive('ELM327 v2.1'), 'ELM327 v2.1');
-      expect(maskSensitive('WBA0000000000000'), 'WBA0000000000000');
-    });
-
     test('masks MAC addresses', () {
       expect(maskSensitive('AA:BB:CC:DD:EE:FF'), '[MAC]');
       expect(maskSensitive('11-22-33-44-55-66'), '[MAC]');
@@ -400,8 +399,7 @@ void main() {
         expect(p.basename(raw.path), endsWith('.log'));
         final rawText = await raw.readAsString();
         expect(rawText, startsWith('Demyanovsky Garage OBD raw log (masked)'));
-        expect(rawText, contains('[VIN]'));
-        expect(rawText, isNot(contains('WBA00000000000001')));
+        expect(rawText, contains('WBA00000000000001'));
         expect(rawText, contains('1.5ms'));
       },
     );

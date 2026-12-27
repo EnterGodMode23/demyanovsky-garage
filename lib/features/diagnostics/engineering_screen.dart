@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,7 +21,24 @@ class EngineeringScreen extends StatefulWidget {
 
 class _EngineeringScreenState extends State<EngineeringScreen> {
   bool _sharing = false;
-  bool _showTxRx = true;
+  bool _showTxRx = false;
+  Timer? _refresh;
+  int? _lastRevision;
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh = Timer.periodic(const Duration(seconds: 1), (_) {
+      final revision = context.read<TelemetryCubit>().state.revision;
+      if (revision != _lastRevision) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _refresh?.cancel();
+    super.dispose();
+  }
 
   Future<void> _exportLog() async {
     if (_sharing) return;
@@ -32,8 +51,7 @@ class _EngineeringScreenState extends State<EngineeringScreen> {
       await exports.shareFile(
         file,
         subject: 'OBD raw log (masked)',
-        text:
-            'Сырой лог OBD (VIN и MAC замаскированы): ${buildRawLog(log).split('\n').length} строк',
+        text: 'Сырой лог OBD: ${buildRawLog(log).split('\n').length} строк',
       );
     } catch (e) {
       messenger.showSnackBar(
@@ -47,7 +65,8 @@ class _EngineeringScreenState extends State<EngineeringScreen> {
   @override
   Widget build(BuildContext context) {
     final conn = context.watch<ObdConnectionBloc>().state;
-    final telemetry = context.watch<TelemetryCubit>().state;
+    final telemetry = context.read<TelemetryCubit>().state;
+    _lastRevision = telemetry.revision;
     final scheme = Theme.of(context).colorScheme;
     final log = context.read<ObdConnectionBloc>().log;
     final entries = log.snapshot.reversed.toList();
@@ -68,7 +87,7 @@ class _EngineeringScreenState extends State<EngineeringScreen> {
         children: [
           const InfoBanner(
             icon: Icons.lock_outline,
-            message: 'Только чтение. Приложение не отправляет команды записи/сброса в ЭБУ. Перед отправкой лога VIN-подобные строки и MAC-адреса маскируются.',
+            message: 'Только чтение. Приложение не отправляет команды записи/сброса в ЭБУ.',
           ),
           const SizedBox(height: 12),
           AppCard(

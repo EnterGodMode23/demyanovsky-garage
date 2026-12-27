@@ -51,6 +51,15 @@ class DiagnosticsCubit extends Cubit<DiagnosticsState> {
     required ObdSession session,
     required int vehicleId,
   }) async {
+    if (session.vehicleId != null && session.vehicleId != vehicleId) {
+      emit(
+        const DiagnosticsState(
+          errorCode: 'vehicle_mismatch',
+          errorMessage: 'Переподключите адаптер для выбранного автомобиля.',
+        ),
+      );
+      return null;
+    }
     if (_busy) return state.snapshot;
     _busy = true;
     emit(state.copyWith(loading: true, clearError: true));

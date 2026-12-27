@@ -53,7 +53,7 @@ class TripRecorderState {
   const TripRecorderState({
     this.status = TripRecorderStatus.idle,
     this.snapshot,
-    this.completedTripId,
+    this.completedTrip,
     this.errorCode,
     this.errorMessage,
     this.recoveredTrips = const [],
@@ -61,7 +61,8 @@ class TripRecorderState {
 
   final TripRecorderStatus status;
   final RecordingSnapshot? snapshot;
-  final int? completedTripId;
+  final Trip? completedTrip;
+  int? get completedTripId => completedTrip?.id;
   final String? errorCode;
   final String? errorMessage;
   final List<Trip> recoveredTrips;
@@ -245,7 +246,7 @@ class TripRecorderBloc extends Bloc<TripRecorderEvent, TripRecorderState> {
           TripRecorderState(
             status: TripRecorderStatus.completed,
             snapshot: service.currentSnapshot,
-            completedTripId: trip.id,
+            completedTrip: trip,
             recoveredTrips: state.recoveredTrips,
           ),
         );
@@ -316,7 +317,7 @@ class TripRecorderBloc extends Bloc<TripRecorderEvent, TripRecorderState> {
           TripRecorderState(
             status: state.status,
             snapshot: state.snapshot,
-            completedTripId: state.completedTripId,
+            completedTrip: state.completedTrip,
             recoveredTrips: recovered,
           ),
         );
