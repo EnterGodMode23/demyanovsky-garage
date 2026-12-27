@@ -31,6 +31,18 @@ class RxQueueTest {
     }
 
     @Test
+    fun clearDropsStaleReconnectMarkerAndOldBytes() {
+        val q = RxQueue()
+        q.offerData(byteArrayOf(0x41))
+        q.drainToClosed("reconnecting")
+        q.clear()
+        q.offerData(byteArrayOf(0x45, 0x4C, 0x4D))
+        val first = assertIs<RxItem.Data>(q.poll(10))
+        assertTrue(first.bytes.contentEquals(byteArrayOf(0x45, 0x4C, 0x4D)))
+        assertEquals(null, q.poll(5))
+    }
+
+    @Test
     fun pollHonoursTimeout() {
         val q = RxQueue()
         val start = System.nanoTime()

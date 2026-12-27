@@ -133,6 +133,23 @@ bool _hasText(String text) => find.text(text).evaluate().isNotEmpty;
 bool _hasTextContaining(String text) =>
     find.textContaining(text).evaluate().isNotEmpty;
 
+class _FailingConnectTransport extends MockObdTransport {
+  _FailingConnectTransport()
+    : super(
+        bondedDevices: const [
+          BondedObdDevice(name: 'OBDII', address: 'AA:BB:CC:DD:EE:FF'),
+        ],
+      );
+
+  @override
+  Future<void> connect(
+    String address, {
+    Duration timeout = const Duration(seconds: 8),
+  }) async {
+    throw const TransportException('io_error', 'test');
+  }
+}
+
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
@@ -344,6 +361,33 @@ void main() {
       await _shutdown(tester, env);
     },
   );
+
+  testWidgets('connection failure shows a readable error code', (tester) async {
+    final env = await _boot(
+      tester,
+      transportFactory: ({required demo, required clock}) =>
+          _FailingConnectTransport(),
+    );
+    await _pumpUntil(
+      tester,
+      () => _hasText('Гараж') && _hasText('BMW 325i E90'),
+      reason: 'seeded home',
+    );
+
+    await tester.tap(find.text('Телеметрия OBD'));
+    await _pumpUntil(tester, () => _hasText('OBDII'), reason: 'device list');
+    await _settleRoute(tester);
+    await tester.tap(find.text('Подключиться'));
+    await _pumpUntil(
+      tester,
+      () => _hasTextContaining('Ошибка Bluetooth-соединения'),
+      reason: 'connection error banner',
+    );
+    expect(_hasTextContaining('(io_error)'), isTrue);
+    expect(_hasTextContaining('Instance of'), isFalse);
+    expect(tester.takeException(), isNull);
+    await _shutdown(tester, env);
+  });
 
   testWidgets('back on another tab returns home, double back exits app', (
     tester,

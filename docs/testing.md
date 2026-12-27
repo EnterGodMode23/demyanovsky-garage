@@ -13,9 +13,9 @@
 | `test/exporters_test.dart` | GPX (только accepted, сортировка, сегменты, расширения), CSV (заголовок, GPS/derived speed, IMU-пики, OBD, экранирование), маскирование, `ExportService` (GPX/CSV/raw log/backup) |
 | `test/recording_service_test.dart` | старт/стоп и разрешения, demo-флаги, предупреждения foreground-сервиса, stop из уведомления, GPS-агрегаты и fallback скорости, калиброванные/некалиброванные IMU-батчи, OBD вместе с GPS/IMU, `connectedDevice` upgrade, восстановление interrupted |
 | `test/trip_recorder_bloc_test.dart` | переходы idle→starting→recording→stopping→completed→idle, ошибки и их закрытие, auto-stop из уведомления (включая stop во время starting), startup-recovery |
-| `test/widget_test.dart` | главный экран с первичным профилем, переход в парковку и назад, включение/выключение demo-режима (баннер и бейдж), вкладки «Поездки» и «Диагностика» |
+| `test/widget_test.dart` | главный экран и вкладки, парковка, demo-режим, разрешение Bluetooth, инженерный экран, читаемый код ошибки подключения OBD, двойной «Назад» |
 | `packages/garage_obd_transport/test/obd_transport_test.dart` | фрагментация ответов MockTransport, таймаут, обрыв, отсутствие устройства/Bluetooth |
-| Kotlin `RxQueueTest` (`packages/garage_obd_transport/android/src/test/...`) | ограниченная очередь чтения нативного транспорта |
+| Kotlin `RxQueueTest` (`packages/garage_obd_transport/android/src/test/...`) | ограниченная очередь чтения нативного транспорта; сброс перед новым подключением удаляет старый маркер `reconnecting` |
 
 Команды:
 
@@ -30,15 +30,15 @@ flutter build apk --debug
 
 ### Результаты последнего прогона
 
-Дата: 25.12.2026. Окружение: Windows, Flutter 3.50.4 / Dart 3.14.4, JDK 21.0.1, Android SDK.
+Дата: 27.12.2026. Окружение: Windows, Flutter 3.50.4 / Dart 3.14.4, JDK 21.0.1, Android SDK.
 
-- `flutter test`: **96 тестов, все прошли** (8 файлов: `obd_parser_test`, `obd_session_test`, `location_test`, `motion_test`, `exporters_test`, `recording_service_test`, `trip_recorder_bloc_test`, `widget_test`).
+- `flutter test`: **97 тестов, все прошли** (8 файлов: `obd_parser_test`, `obd_session_test`, `location_test`, `motion_test`, `exporters_test`, `recording_service_test`, `trip_recorder_bloc_test`, `widget_test`).
 - `flutter test` в `packages/garage_obd_transport`: **3 теста, все прошли**.
-- `.\gradlew.bat :garage_obd_transport:testDebugUnitTest` (из `android/`): **BUILD SUCCESSFUL**, Kotlin `RxQueueTest` — 3 теста.
+- `.\gradlew.bat :garage_obd_transport:testDebugUnitTest` (из `android/`): **BUILD SUCCESSFUL**, Kotlin `RxQueueTest` — 4 теста.
 - `flutter analyze`: **No issues found**.
 - `dart format --output=none --set-exit-if-changed lib test packages/garage_obd_transport/lib`: без изменений.
 - `dart run flutter_launcher_icons`: иконки сгенерированы для Android (legacy mipmap + adaptive foreground/background) и iOS (AppIcon.appiconset); размеры, отсутствие alpha у iOS и попадание foreground в safe zone 66 dp проверены.
-- `flutter build apk --debug`: APK собран — `build/app/outputs/flutter-apk/app-debug.apk` (216 550 120 байт, debug-сборка со всеми ABI).
+- `flutter build apk --debug`: APK собран — `build/app/outputs/flutter-apk/app-debug.apk` (216 548 987 байт, debug-сборка со всеми ABI).
 - `flutter build apk --release`: APK собран — `build/app/outputs/flutter-apk/app-release.apk` (66 591 286 байт, подписан debug-ключом).
 
 Widget-тесты запускают приложение в русской локали на увеличенном viewport; для `widget_test.dart` in-memory БД не закрывается в teardown (см. комментарий в `_shutdown`: `db.close()` в fake-async зоне зависает на отменённых stream-запросах Drift).

@@ -145,6 +145,9 @@ internal class RfcommHostApi(
 
     private fun startReaderLocked(s: BluetoothSocket) {
         val generation = ++readerGeneration
+        // Discard the previous session's bytes and close marker; otherwise the
+        // first ATZ read on the fresh socket receives the stale "reconnecting".
+        queue.clear()
         Thread({
             val buffer = ByteArray(512)
             try {
@@ -152,24 +155,33 @@ internal class RfcommHostApi(
                 while (connected && generation == readerGeneration) {
                     val read = input.read(buffer)
                     if (read < 0) break
-                    if (read > 0) queue.offerData(buffer.copyOf(read))
+                    if (read > 0) {
+                        val chunk = buffer.copyOf(read)
+                        synchronized(lock) {
+                            if (connected && generation == readerGeneration) {
+                                queue.offerData(chunk)
+                            }
+                        }
+                    }
                 }
-                if (generation == readerGeneration) finishWithError("eof")
+                if (generation == readerGeneration) finishWithError(generation, "eof")
             } catch (_: IOException) {
-                if (generation == readerGeneration) finishWithError("connection_lost")
+                if (generation == readerGeneration) finishWithError(generation, "connection_lost")
             } catch (_: Throwable) {
-                if (generation == readerGeneration) finishWithError("io_error")
+                if (generation == readerGeneration) finishWithError(generation, "io_error")
             }
         }, "garage-rfcomm-reader").apply { isDaemon = true }.start()
     }
 
-    private fun finishWithError(code: String) {
+    private fun finishWithError(generation: Long, code: String) {
         synchronized(lock) {
+            if (generation != readerGeneration) return
             connected = false
+            readerGeneration++
             closeQuietly(socket)
             socket = null
+            queue.offerClosed(code)
         }
-        queue.offerClosed(code)
     }
 
     override suspend fun disconnect() {
@@ -191,6 +203,7 @@ internal class RfcommHostApi(
     override suspend fun write(data: ByteArray, timeoutMs: Long): HostResult = withContext(Dispatchers.IO) {
         val s = socket
         if (s == null || !connected) return@withContext fail("not_connected", "No RFCOMM socket")
+        val generation = readerGeneration
         val outcome = CompletableDeferred<HostResult>()
         val worker = Thread({
             try {
@@ -206,7 +219,7 @@ internal class RfcommHostApi(
         worker.start()
         val result = withTimeoutOrNull(timeoutMs.coerceAtLeast(200)) { outcome.await() }
             ?: fail("timeout", "Write timed out")
-        if (!result.ok) finishWithError("write_failed")
+        if (!result.ok) finishWithError(generation, "write_failed")
         result
     }
 

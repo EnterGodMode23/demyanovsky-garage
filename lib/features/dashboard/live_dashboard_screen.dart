@@ -362,7 +362,7 @@ class _ConnectionCard extends StatelessWidget {
               color: scheme.error,
               icon: Icons.error_outline,
               message:
-                  '${state.errorMessage}${state.errorCode != null ? ' ($state.errorCode)' : ''}',
+                  '${state.errorMessage}${state.errorCode != null ? ' (${state.errorCode})' : ''}',
             ),
           ],
           if (state.isConnected) ...[
