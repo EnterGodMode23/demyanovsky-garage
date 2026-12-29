@@ -71,6 +71,8 @@ class ObdResponseParser {
       if (payload[0] == 0x7F) {
         if (payload.length >= 3 && payload[1] + 0x40 == expected) {
           negativeResponseCode ??= payload[2];
+          // On KWP a functional Mode 01 request can get an answer and a refusal.
+          if (bus == ObdBus.kwp && expected == 0x41) return;
         }
         errors.add('negative_response');
         return;
@@ -240,8 +242,11 @@ class ObdResponseParser {
     }
     if (frames.isEmpty) {
       return ParsedObdResponse(
-        error: noData ? 'no_data' : 'no_response',
+        error: negativeResponseCode != null
+            ? 'negative_response'
+            : (noData ? 'no_data' : 'no_response'),
         noData: noData,
+        negativeResponseCode: negativeResponseCode,
       );
     }
     return ParsedObdResponse(frames: frames, noData: noData);

@@ -114,8 +114,8 @@ void main() {
               '0140' => '414000000000',
               '010C' => '410C0FA0',
               '010D' => '410D00',
-              '0105' => directReadWorks ? '410582' : 'NO DATA',
-              '0142' => directReadWorks ? '414236B0' : '7F0112',
+              '0105' => directReadWorks ? '7F0112\r410581' : 'NO DATA',
+              '0142' => directReadWorks ? '414238DA\r7F0112' : '7F0112',
               'ATRV' => '13.7V',
               _ => cmd.startsWith('AT') ? 'OK' : 'NO DATA',
             };
@@ -141,8 +141,8 @@ void main() {
         expect(readings['010C']?.value, 1000);
         expect(readings['010D']?.value, 0);
         if (directReadWorks) {
-          expect(readings['0105']?.value, 90);
-          expect(readings['0142']?.value, 14);
+          expect(readings['0105']?.value, 89);
+          expect(readings['0142']?.value, 14.554);
           expect(commands, isNot(contains('ATRV')));
         } else {
           expect(readings['ATRV']?.value, 13.7);
