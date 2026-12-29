@@ -63,21 +63,22 @@ class PidDefinition {
     this.isRangeProbe = false,
   });
 
-  /// Full mode+pid command, uppercase, e.g. `010C`.
+  /// Uppercase command, e.g. `010C` or adapter-local `ATRV`.
   final String pid;
   final String name;
   final String unit;
   final int bytes;
   final int priority; // 0 core, 1 important, 2 secondary
   final Duration interval;
-  final double? Function(List<int> data) decode;
+  final double? Function(List<int> data)? decode;
   final bool isRangeProbe;
 
   bool get supportsMultipleEcu => false;
 
   double? decodeFrame(List<int> frameData) {
     // frameData is payload after the response service byte, starting with PID echo.
-    if (frameData.isEmpty) return null;
+    final decode = this.decode;
+    if (frameData.isEmpty || decode == null) return null;
     final pidEcho = int.parse(pid.substring(2, 4), radix: 16);
     if (frameData[0] != pidEcho) return null;
     final data = frameData.sublist(1);
@@ -135,6 +136,16 @@ class PidRegistry {
     decode: _moduleVoltage,
   );
   static double? _moduleVoltage(List<int> d) => _u16(d) / 1000.0;
+
+  static const adapterVoltage = PidDefinition(
+    pid: 'ATRV',
+    name: 'Adapter voltage',
+    unit: 'В',
+    bytes: 0,
+    priority: 1,
+    interval: Duration(seconds: 5),
+    decode: null,
+  );
 
   static const load = PidDefinition(
     pid: '0104',
@@ -296,6 +307,7 @@ class PidRegistry {
     speed,
     coolant,
     voltage,
+    adapterVoltage,
     load,
     maf,
     throttle,
@@ -324,6 +336,7 @@ class PidRegistry {
     '010D': 'Скорость OBD',
     '0105': 'ОЖ',
     '0142': 'Напряжение ЭБУ',
+    'ATRV': 'Напряжение на адаптере',
     '0104': 'Нагрузка',
     '0110': 'MAF',
     '0111': 'Дроссель',

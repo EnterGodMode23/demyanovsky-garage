@@ -95,6 +95,66 @@ void main() {
   });
 
   group('ELM327 safety and init', () {
+    for (final directReadWorks in [true, false]) {
+      test('KWP with a sparse mask, direct reads: $directReadWorks', () async {
+        final commands = <String>[];
+        final transport = MockObdTransport(
+          latency: Duration.zero,
+          bondedDevices: const [
+            BondedObdDevice(name: 'KWP', address: 'KWP-OBD'),
+          ],
+          responder: (cmd) {
+            commands.add(cmd);
+            final reply = switch (cmd) {
+              'ATZ' => 'ELM327 v2.1',
+              'ATDP' => 'ISO 14230-4 (KWP FAST)',
+              'ATDPN' => 'A5',
+              '0100' => '410080180011',
+              '0120' => '412000000001',
+              '0140' => '414000000000',
+              '010C' => '410C0FA0',
+              '010D' => '410D00',
+              '0105' => directReadWorks ? '410582' : 'NO DATA',
+              '0142' => directReadWorks ? '414236B0' : '7F0112',
+              'ATRV' => '13.7V',
+              _ => cmd.startsWith('AT') ? 'OK' : 'NO DATA',
+            };
+            return [MockReply('$reply\r\r>')];
+          },
+        );
+        final session = ObdSession(transport: transport, clock: FakeClock());
+        addTearDown(session.dispose);
+        final init = await session.connect('KWP-OBD');
+        expect(init.supportedPids, {1, 0x0C, 0x0D, 0x1C, 0x20, 0x40});
+        expect(commands.where((cmd) => cmd == '0105' || cmd == '0142'), [
+          '0105',
+          '0142',
+        ]);
+        final readings = <String, PidReading>{};
+        final subscription = session.readings.listen(
+          (r) => readings[r.pid] = r,
+        );
+        addTearDown(subscription.cancel);
+        session.startPolling();
+        await _waitFor(() => readings.length >= (directReadWorks ? 4 : 3));
+        await session.stopPolling();
+        expect(readings['010C']?.value, 1000);
+        expect(readings['010D']?.value, 0);
+        if (directReadWorks) {
+          expect(readings['0105']?.value, 90);
+          expect(readings['0142']?.value, 14);
+          expect(commands, isNot(contains('ATRV')));
+        } else {
+          expect(readings['ATRV']?.value, 13.7);
+          expect(readings['ATRV']?.source, 'obd_adapter');
+          expect(commands.where((cmd) => cmd == '0105' || cmd == '0142'), [
+            '0105',
+            '0142',
+          ]);
+        }
+      });
+    }
+
     test('read-only whitelist rejects arbitrary, write and clear commands', () {
       expect(ElmWhitelist.allowsAt('atz'), isTrue);
       expect(ElmWhitelist.allowsAt('ATSH7E0'), isFalse);
@@ -144,7 +204,9 @@ void main() {
                     ? const [MockReply('41 00 BE 3F A8 13\r\r>')]
                     : const [MockReply('NO DATA\r\r>')];
               case '0120':
-                return const [MockReply('41 20 80 00 00 01\r\r>')];
+                return const [
+                  MockReply('41 20 80 00 00 00\r41 20 00 00 00 01\r\r>'),
+                ];
               case '0140':
                 return const [MockReply('41 40 00 00 00 00\r\r>')];
               default:

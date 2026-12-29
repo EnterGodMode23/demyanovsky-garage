@@ -199,13 +199,23 @@ class ObdSession {
         final init = await client.initialize(kwpFallback: kwpFallback);
         _init = init;
         _ecuConnected = true;
-        _metrics = [
-          for (final p in PidRegistry.metrics)
-            if (init.supportedPids.contains(
-              int.parse(p.pid.substring(2), radix: 16),
-            ))
-              p,
-        ];
+        final metrics = <PidDefinition>[];
+        for (final p in PidRegistry.metrics) {
+          if (p == PidRegistry.adapterVoltage) continue;
+          if (init.supportedPids.contains(
+            int.parse(p.pid.substring(2), radix: 16),
+          )) {
+            metrics.add(p);
+          } else if (init.bus == ObdBus.kwp &&
+              (p == PidRegistry.coolant || p == PidRegistry.voltage)) {
+            if (await _probeMetric(client, p)) metrics.add(p);
+          }
+        }
+        if (!metrics.contains(PidRegistry.voltage) &&
+            await _probeMetric(client, PidRegistry.adapterVoltage)) {
+          metrics.add(PidRegistry.adapterVoltage);
+        }
+        _metrics = metrics;
         final elapsed = clock.nowUtcMs() - connectStarted;
         log.add(
           'info',
@@ -328,6 +338,22 @@ class ObdSession {
     }
   }
 
+  Future<bool> _probeMetric(Elm327Client client, PidDefinition def) async {
+    final reading = await _executePid(def);
+    log.add(
+      'info',
+      'Проверка ${def.pid}: ${reading.error ?? reading.status.name}',
+      tsUtcMs: reading.tsUtcMs,
+    );
+    if (client.isClosed || client.isDesynced) {
+      throw ElmException(
+        reading.error ?? 'desync_required',
+        'Потеряна связь при проверке ${def.pid}',
+      );
+    }
+    return reading.status == PidStatus.valid;
+  }
+
   Future<PidReading> _executePid(PidDefinition def) async {
     final client = _client;
     if (client == null || !_ecuConnected) {
@@ -343,6 +369,27 @@ class ObdSession {
       );
     }
     try {
+      if (def == PidRegistry.adapterVoltage) {
+        final timer = Stopwatch()..start();
+        final raw = await client.sendAt(
+          def.pid,
+          timeout: const Duration(milliseconds: 1400),
+        );
+        final value = _parseAdapterVoltage(raw);
+        return PidReading(
+          pid: def.pid,
+          name: def.name,
+          unit: def.unit,
+          value: value,
+          status: value == null ? PidStatus.unavailable : PidStatus.valid,
+          tsUtcMs: clock.nowUtcMs(),
+          monoUs: clock.nowMonoUs(),
+          source: 'obd_adapter',
+          rawHex: raw,
+          rttMs: timer.elapsedMilliseconds,
+          error: value == null ? 'invalid_adapter_voltage' : null,
+        );
+      }
       final ex = await client.sendObd(
         def.pid,
         timeout: const Duration(milliseconds: 1400),
@@ -448,7 +495,7 @@ class ObdSession {
         status: PidStatus.unavailable,
         tsUtcMs: clock.nowUtcMs(),
         monoUs: clock.nowMonoUs(),
-        source: source,
+        source: def == PidRegistry.adapterVoltage ? 'obd_adapter' : source,
         error: e.code,
       );
     }
@@ -578,7 +625,7 @@ class ObdSession {
           if (f.data.length < 2 + def.bytes) continue;
           final pidEcho = int.parse(def.pid.substring(2, 4), radix: 16);
           if (f.data[0] != pidEcho || f.data[1] != 0) continue;
-          final value = def.decode(f.data.sublist(2));
+          final value = def.decode?.call(f.data.sublist(2));
           if (value == null || value.isNaN || value.isInfinite) continue;
           final label = PidRegistry.namesRu[def.pid] ?? def.name;
           final text = value == value.roundToDouble()
@@ -629,14 +676,17 @@ class ObdSession {
         timeout: const Duration(milliseconds: 1500),
       );
       result['adapterVoltageRaw'] = rv;
-      final m = RegExp(r'(\d+[.,]\d+)').firstMatch(rv);
-      if (m != null) {
-        result['adapterVoltage'] = double.tryParse(
-          m.group(1)!.replaceAll(',', '.'),
-        );
-      }
+      final voltage = _parseAdapterVoltage(rv);
+      if (voltage != null) result['adapterVoltage'] = voltage;
     } catch (_) {}
     return result;
+  }
+
+  double? _parseAdapterVoltage(String raw) {
+    final match = RegExp(r'^([0-9]+(?:[.,][0-9]+)?)\s*V$')
+        .firstMatch(raw.trim());
+    final digits = match?.group(1);
+    return digits == null ? null : double.tryParse(digits.replaceAll(',', '.'));
   }
 
   Future<void> dispose() async {

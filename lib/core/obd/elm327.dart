@@ -582,8 +582,9 @@ class Elm327Client {
         }
         usedKwpFallback = true;
       }
-      if (first.parsed.frames.first.data.length < 5 ||
-          first.parsed.frames.first.data[0] != 0x00) {
+      if (!first.parsed.frames.any(
+        (frame) => frame.data.length >= 5 && frame.data[0] == 0x00,
+      )) {
         throw const ElmInitException(
           'bad_0100_response',
           'Некорректный ответ на 0100',
@@ -620,6 +621,11 @@ class Elm327Client {
       );
 
       final supported = <int>{};
+      Set<int> rangeBits(ElmExchange exchange, int base) => {
+        for (final frame in exchange.parsed.frames)
+          ...parseSupportedPids(frame.data, base),
+      };
+
       Future<void> collectRanges(Set<int> fromFirst) async {
         supported.addAll(fromFirst);
         var base = 0x00;
@@ -635,18 +641,14 @@ class Elm327Client {
             timeout: const Duration(milliseconds: 1200),
           );
           if (!exchange.parsed.ok) break;
-          final frames = exchange.parsed.frames;
-          if (frames.isEmpty) break;
-          final nextBits = parseSupportedPids(frames.first.data, nextProbe);
+          final nextBits = rangeBits(exchange, nextProbe);
           supported.addAll(nextBits);
           bits = nextBits;
           base = nextProbe;
         }
       }
 
-      await collectRanges(
-        parseSupportedPids(first.parsed.frames.first.data, 0x00),
-      );
+      await collectRanges(rangeBits(first, 0x00));
       sw.stop();
       log.add(
         'info',

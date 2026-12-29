@@ -602,7 +602,8 @@ class _TelemetryBody extends StatelessWidget {
     final rpm = state.readings['010C'];
     final speed = state.readings['010D'];
     final coolant = state.readings['0105'];
-    final voltage = state.readings['0142'];
+    final adapterVoltage = state.readings['ATRV'];
+    final voltage = state.readings['0142'] ?? adapterVoltage;
     final history = state.history;
     final rpmHz = state.actualHz['010C'];
     final speedHz = state.actualHz['010D'];
@@ -678,7 +679,9 @@ class _TelemetryBody extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: MetricCard(
-                label: 'Напряжение ЭБУ',
+                label: voltage?.pid == 'ATRV'
+                    ? 'Напряжение на адаптере'
+                    : 'Напряжение ЭБУ',
                 value: voltage?.hasValue == true
                     ? (voltage!.value ?? 0).toStringAsFixed(1)
                     : '—',
